@@ -26,6 +26,21 @@
         "JENKINS_USERNAME": "secret://JENKINS_USERNAME",
         "JENKINS_PASSWORD": "secret://JENKINS_PASSWORD"
       }
+    },
+    "jenkins-qa": {
+      "disabled": false,
+      "command": "uvx",
+      "timeout": 120000,
+      "transport": "stdio",
+      "args": [
+        "mcp-jenkins",
+        "--read-only"
+      ],
+      "env": {
+        "JENKINS_URL": "secret://JENKINS_QA_URL",
+        "JENKINS_USERNAME": "secret://JENKINS_QA_USERNAME",
+        "JENKINS_PASSWORD": "secret://JENKINS_QA_PASSWORD"
+      }
     }
   },
   "name": "asanford-kc-ci-reviewer",
@@ -60,7 +75,8 @@
     "@github/actions_get",
     "@github/actions_list",
     "@github/get_job_logs",
-    "@jenkins"
+    "@jenkins",
+    "@jenkins-qa"
   ],
   "allowedTools": [
     "read",
@@ -79,7 +95,8 @@
     "@github/actions_get",
     "@github/actions_list",
     "@github/get_job_logs",
-    "@jenkins"
+    "@jenkins",
+    "@jenkins-qa"
   ],
   "toolsSettings": {
     "write": {
@@ -108,7 +125,8 @@
           "github/actions_get",
           "github/actions_list",
           "github/get_job_logs",
-          "jenkins/*"
+          "jenkins/*",
+          "jenkins-qa/*"
         ],
         "effect": "allow"
       },

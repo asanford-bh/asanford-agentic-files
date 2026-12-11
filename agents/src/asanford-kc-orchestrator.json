@@ -21,6 +21,9 @@
     "jenkins": {
       "$include": "mcp/jenkins"
     },
+    "jenkins-qa": {
+      "$include": "mcp/jenkins-qa"
+    },
     "slack": {
       "$include": "mcp/slack"
     },

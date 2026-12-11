@@ -40,6 +40,21 @@
         "JENKINS_USERNAME": "secret://JENKINS_USERNAME",
         "JENKINS_PASSWORD": "secret://JENKINS_PASSWORD"
       }
+    },
+    "jenkins-qa": {
+      "disabled": false,
+      "command": "uvx",
+      "timeout": 120000,
+      "transport": "stdio",
+      "args": [
+        "mcp-jenkins",
+        "--read-only"
+      ],
+      "env": {
+        "JENKINS_URL": "secret://JENKINS_QA_URL",
+        "JENKINS_USERNAME": "secret://JENKINS_QA_USERNAME",
+        "JENKINS_PASSWORD": "secret://JENKINS_QA_PASSWORD"
+      }
     }
   },
   "name": "asanford-kc-flaky-triage",
@@ -71,6 +86,7 @@
     "@github/search_commits",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
     "@atlassian/executeRead",
@@ -93,6 +109,7 @@
     "@github/search_commits",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
     "@atlassian/executeRead",
@@ -262,6 +279,7 @@
           "github/search_commits",
           "github/search_pull_requests",
           "jenkins/*",
+          "jenkins-qa/*",
           "atlassian/atlassianUserInfo",
           "atlassian/discover",
           "atlassian/executeRead",

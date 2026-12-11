@@ -8,6 +8,9 @@
     },
     "jenkins": {
       "$include": "mcp/jenkins"
+    },
+    "jenkins-qa": {
+      "$include": "mcp/jenkins-qa"
     }
   },
   "name": "asanford-kc-flaky-triage",
@@ -34,6 +37,7 @@
     "@github/search_commits",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
     "@atlassian/executeRead",
@@ -56,6 +60,7 @@
     "@github/search_commits",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
     "@atlassian/executeRead",
@@ -178,6 +183,7 @@
           "github/search_commits",
           "github/search_pull_requests",
           "jenkins/*",
+          "jenkins-qa/*",
           "atlassian/atlassianUserInfo",
           "atlassian/discover",
           "atlassian/executeRead",

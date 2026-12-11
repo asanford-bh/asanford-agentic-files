@@ -9,6 +9,9 @@
     "jenkins": {
       "$include": "mcp/jenkins"
     },
+    "jenkins-qa": {
+      "$include": "mcp/jenkins-qa"
+    },
     "grafana": {
       "$include": "mcp/grafana"
     },
@@ -44,6 +47,7 @@
     "@github/search_commits",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@sumo-mcp-readonly",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
@@ -79,6 +83,7 @@
     "@github/search_commits",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@sumo-mcp-readonly",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
@@ -927,6 +932,7 @@
           "github/search_commits",
           "github/search_pull_requests",
           "jenkins/*",
+          "jenkins-qa/*",
           "sumo-mcp-readonly/*",
           "atlassian/atlassianUserInfo",
           "atlassian/discover",

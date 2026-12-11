@@ -41,6 +41,21 @@
         "JENKINS_PASSWORD": "secret://JENKINS_PASSWORD"
       }
     },
+    "jenkins-qa": {
+      "disabled": false,
+      "command": "uvx",
+      "timeout": 120000,
+      "transport": "stdio",
+      "args": [
+        "mcp-jenkins",
+        "--read-only"
+      ],
+      "env": {
+        "JENKINS_URL": "secret://JENKINS_QA_URL",
+        "JENKINS_USERNAME": "secret://JENKINS_QA_USERNAME",
+        "JENKINS_PASSWORD": "secret://JENKINS_QA_PASSWORD"
+      }
+    },
     "grafana": {
       "disabled": false,
       "command": "uvx",
@@ -100,6 +115,7 @@
     "@github/search_commits",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@sumo-mcp-readonly",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
@@ -135,6 +151,7 @@
     "@github/search_commits",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@sumo-mcp-readonly",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
@@ -1124,6 +1141,7 @@
           "github/search_commits",
           "github/search_pull_requests",
           "jenkins/*",
+          "jenkins-qa/*",
           "sumo-mcp-readonly/*",
           "atlassian/atlassianUserInfo",
           "atlassian/discover",

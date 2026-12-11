@@ -8,6 +8,9 @@
     },
     "jenkins": {
       "$include": "mcp/jenkins"
+    },
+    "jenkins-qa": {
+      "$include": "mcp/jenkins-qa"
     }
   },
   "name": "asanford-kc-renovate-triage",
@@ -27,6 +30,7 @@
     "@github/pull_request_read",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
     "@atlassian/executeRead",
@@ -43,6 +47,7 @@
     "@github/pull_request_read",
     "@github/search_pull_requests",
     "@jenkins",
+    "@jenkins-qa",
     "@atlassian/atlassianUserInfo",
     "@atlassian/discover",
     "@atlassian/executeRead",
@@ -122,6 +127,7 @@
           "github/pull_request_read",
           "github/search_pull_requests",
           "jenkins/*",
+          "jenkins-qa/*",
           "atlassian/atlassianUserInfo",
           "atlassian/discover",
           "atlassian/executeRead",

@@ -15,6 +15,9 @@
     "jenkins": {
       "$include": "mcp/jenkins"
     },
+    "jenkins-qa": {
+      "$include": "mcp/jenkins-qa"
+    },
     "slack": {
       "$include": "mcp/slack"
     },
@@ -92,6 +95,7 @@
     "@github/search_users",
     "@grafana",
     "@jenkins",
+    "@jenkins-qa",
     "@slack",
     "@opentofu",
     "@sumo-mcp-readonly"
@@ -142,6 +146,7 @@
     "@github/search_users",
     "@grafana",
     "@jenkins",
+    "@jenkins-qa",
     "@slack",
     "@opentofu",
     "@sumo-mcp-readonly"
@@ -441,6 +446,7 @@
           "github/search_users",
           "grafana/*",
           "jenkins/*",
+          "jenkins-qa/*",
           "slack/*",
           "opentofu/*",
           "sumo-mcp-readonly/*"

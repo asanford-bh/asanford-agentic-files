@@ -5,6 +5,9 @@
     },
     "jenkins": {
       "$include": "mcp/jenkins"
+    },
+    "jenkins-qa": {
+      "$include": "mcp/jenkins-qa"
     }
   },
   "name": "asanford-kc-ci-reviewer",
@@ -34,7 +37,8 @@
     "@github/actions_get",
     "@github/actions_list",
     "@github/get_job_logs",
-    "@jenkins"
+    "@jenkins",
+    "@jenkins-qa"
   ],
   "allowedTools": [
     "read",
@@ -53,7 +57,8 @@
     "@github/actions_get",
     "@github/actions_list",
     "@github/get_job_logs",
-    "@jenkins"
+    "@jenkins",
+    "@jenkins-qa"
   ],
   "toolsSettings": {
     "write": {
@@ -82,7 +87,8 @@
           "github/actions_get",
           "github/actions_list",
           "github/get_job_logs",
-          "jenkins/*"
+          "jenkins/*",
+          "jenkins-qa/*"
         ],
         "effect": "allow"
       },
