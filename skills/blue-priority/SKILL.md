@@ -1,0 +1,115 @@
+---
+name: blue-priority
+description: Rank open BLUE Support tickets into eight priority buckets and build the release table that says which releases are new for each repo. The agents only read. The orchestrator sets the Jira priority of verified bucket 1 to 3 rows. Use when an agent or the user asks for the BLUE priority queue, what to work on next, which BLUE issues are new production issues, or to rebuild or verify the release table.
+---
+
+# BLUE Priority
+
+The procedure the priority and verifier agents follow. It reads Jira, Confluence, and GitHub and ranks the open BLUE Support tickets. The priority agent writes nothing: it returns the ranking in its report, and the orchestrator stores it in a KiroCrew artifact, the priority queue artifact. The orchestrator also sets the Jira priority and posts one comment per change, per [Jira Priority](#jira-priority).
+
+All IDs, groups, people, and limits come from the triage config, [blue-triage.json](../blue-support-triage/config/blue-triage.json), described in [config.md](../blue-support-triage/references/config.md). Use `hbuco.atlassian.net` as the cloud ID for every Atlassian call.
+
+## Scope
+
+```text
+project = BLUE AND issuetype = Support AND statusCategory != Done
+```
+
+The queue covers Support tickets only. Bugs and other types are out of scope.
+
+Leave out the release review Support tickets: a Support ticket whose summary starts with one of the strings in `priority.exclude_summary_prefixes`. Match the prefix on the summary text the search returns, not in JQL, because JQL `summary ~` is a word search, not a prefix match.
+
+## Buckets
+
+The buckets are an ordered first-match list: check bucket 1 first, and put each item in the first bucket whose rule it meets. A lower bucket number always wins.
+
+A customer item is a customer support request: a Support ticket reported by someone outside `groups.blue`.
+
+Reporter precedence: a `people[]` role of `lead` or `product` wins over `groups.dev` membership. A developer reporter is a member of `groups.dev` whose role is not `lead` or `product`.
+
+Buckets 1 to 3 hold customer items only.
+
+| Bucket | Items |
+| -- | -- |
+| 1 | A customer item that is NEW and affects several customers, or one affected customer of a `priority` class |
+| 2 | A customer item that is NEW and affects one smaller customer, or names no affected customer (reason `customer unnamed`) |
+| 3 | Every other customer item: an older one (`new=no`), and one with no marker or with `new=unknown`, with the reason `NEW unknown (not triaged)` |
+| 4 | Not used: the scope holds Support tickets only. The number is kept so the other bucket numbers and the config's `jira_priority` keys stay the same. |
+| 5 | Reported by a lead |
+| 6 | Reported by a product team member |
+| 7 | Reported by a Blue developer (a member of `groups.dev`) |
+| 8 | Everything else |
+
+Each case, traced in first-match order (buckets 1 to 3 before 5 to 7):
+
+- A customer Support ticket: bucket 1 or 2 when NEW, otherwise bucket 3.
+- A lead's, product team member's, or developer's Support ticket: bucket 5, 6, or 7.
+- Any other team Support ticket: bucket 8.
+
+An item that is not a customer item never goes in buckets 1 to 3, with or without a marker. It falls to bucket 5, 6, 7, or 8 by the reporter rules.
+
+- NEW means the triage marker says `new=yes`. The `new` value comes from the release table in [references/release-table.md](references/release-table.md).
+- Which marker counts:
+  - Only a marker that passes the marker author check in the triage skill's [Marker line](../blue-support-triage/SKILL.md#marker-line) counts, for its comment's author and, when the comment tool returns one, its `updateAuthor`. The priority agent can't read the triage skill, so its prompt writes the check out.
+  - An item uses its newest counting marker.
+- People match on the reporter's account ID against `people[]`, by `role`. Never match on a display name.
+- Within a bucket, sort by Jira priority, then oldest created first.
+
+## Customers
+
+Take the affected customers from the triage comment that counts (see "Which marker counts" under Buckets) first (`customers=` in the marker line and the `Customers affected:` line), then from the ticket's summary, description, and comments.
+
+- Tag each customer found in the text `affected` when the cited text says it is affected in production, and `mentioned` otherwise. Only `affected` customers count. Cite each one by where it is (`summary`, `description`, or `comment <id>`) and a short span of the text, with every patient name replaced.
+- Give each `affected` customer's class with its basis: `criteria` when the ticket text meets the class criteria, or `public knowledge` when the class comes from what is publicly known about the organization. A `public knowledge` basis is allowed only for `national_pharmacy_chain` and `federal_health_system`.
+- Any 2 distinct affected customers count as several.
+- A State field (`multi_customer_signals.state_field`) with 2 or more options, or a label in `multi_customer_signals.labels`, also counts as several.
+- A bare two-letter state code is always a state agency, never a federal health system.
+- A NEW customer item that names no `affected` customer counts as one customer of no known class: it goes to bucket 2 with the reason `customer unnamed`.
+- Customer names go only in the artifact, never in Jira and never in this repo. Examples use synthetic names such as Chain A and State Agency A.
+
+Patient data is ALWAYS anonymized: never write a patient name in the artifact or a reason. Use `Patient A`, `Patient B` in order of first appearance, and leave out every other patient field.
+
+## Runs
+
+- **Incremental.** Reclassify only items that are new or whose `updated` time moved since the last run.
+- **Full pass.** Rank every item on the first run after 06:00, when the rebuilt release table moved a repo's window or base, or when the artifact has no ranking. The release table has its own rebuild triggers in [references/release-table.md](references/release-table.md#when-it-is-rebuilt).
+- **Output.** A ranked table that the orchestrator stores in the KiroCrew artifact, plus the changes since the last run. Each row holds at least these columns (the agent and the artifact add `basis`, `priority`, `created`, `updated`, and `detail`, and the artifact adds a `jira` column and an internal `retries` count):
+
+```text
+rank | key | summary | bucket | reason (at most 120 characters) | evidence
+```
+
+- **Unattended.** Never ask a question. On a failure, the orchestrator keeps the last ranking and marks it `stale since <time>`.
+- **Changed rows.** A row is `new` when the item had no row in the last ranking, and `changed` only when its bucket or its basis (the NEW marker value, the affected customer count, and the customer class rank) differs from that row. Every other row is `unchanged`, also on a full pass.
+- **Report size.** The agent's reply has a 20,000-character cap. It holds a list of every key in scope, full rows for `new` and `changed` items, and short rows for some `unchanged` ones: step 8 "Size" of the priority agent's prompt says which rows it sends and which it defers. The orchestrator keeps the last row of a listed key that came with no row. Deferred items are reported by later runs, so a queue larger than one report takes more than one run.
+- **Verification.** The verifier checks every changed row, not a sample, plus 3 random calendar rows of a rebuilt release table. It also runs the scope JQL once and checks the agent's key list and every short row's priority, created date, and `updated` time against it. A key list that differs from the scope is rejected, and then nothing is marked removed: the orchestrator keeps every previous row whose key is missing. The search counts only when its last page returned `isLast: true`. `updated` is compared as an instant, so a formatting difference alone never rejects a row, and an `updated` without a `Z` or `±hhmm` offset rejects it. A short row's `created` is a `YYYY-MM-DD` date, compared with the date of Jira's `created` in that timestamp's own offset. The verifier names every rejected short row by key, with no cap. A bucket 1 row whose `priority` class or customer count it can't confirm drops to bucket 2 with the reason `customer class unconfirmed`. Every other disagreement is a rejection: the row keeps its whole previous row, is marked `unverified`, and keeps its previous `updated` time, so the next run tries it again. A new row that is rejected goes to bucket 8. After 3 rejections or failed reads in a row, the row is marked `unverified (retry limit)` with its current `updated` time and is not tried again on incremental runs until the item changes; the daily full pass may try it once a day. A bucket 2 row with the reason `customer unnamed` is never dropped.
+
+## Jira Priority
+
+The orchestrator, not the priority agent, sets the Jira priority of verified rows, from the config's `priority.jira_priority` map (see [config.md](../blue-support-triage/references/config.md)):
+
+| Bucket | Jira priority |
+| -- | -- |
+| 1 | `1 - Critical` |
+| 2 | `2 - Major` |
+| 3 | `3 - Minor`, only when `basis` holds `new=no` |
+| 3 with `new` not `no` (not triaged), and 4 to 8 | no change |
+
+- A null target means no write: the queue never resets a priority to Undefined, and follows the bucket up and down only within buckets 1 to 3. A bucket 1 row that dropped to bucket 2 (`customer class unconfirmed`) gets the bucket 2 value.
+- Only rows the verifier accepted are written: never a row whose reason starts with `unverified`, nothing after `VERIFY_FAILED`, never a key outside the key list, and never a key listed under "Embedded instructions".
+- A person's priority always wins. The queue changes a priority only when it is Undefined or the value the queue set last: its own record shows that write, or the newest `blue-priority:` comment line written by the agents' own account names the live value. Any other value is a person's choice and is never written again.
+- At most `priority.max_jira_writes` keys are handled per run. A deferred key keeps its state for a later run.
+- Modes, from `priority.jira_writes`: `off` writes nothing, `dry-run` makes no Jira call and records what `on` would do, and `on` writes the `priority` field only, posts one comment per change, and confirms by reading the ticket again.
+- A priority change doesn't count as modifying the ticket: the queue never fills `customfield_10311` and reads no ticket text for it.
+- The comment never names a customer, and patient names stay anonymized (`Patient A`).
+
+The procedure, the comment templates and the failure handling are in "BLUE Priority Queue" step 7b of the orchestrator prompt.
+
+## Verdicts
+
+| Verdict | Meaning |
+| -- | -- |
+| `PRIORITY_REPORT_READY` | The ranking and the changes, or the release table, are in the report |
+| `PRIORITY_REPORT_FAILED` | A required read failed, with the reason. The orchestrator keeps the last ranking and marks it stale |
+| `PRIORITY_VERIFIED` | The verifier confirmed every changed classification and the checked release rows |
+| `PRIORITY_REJECTED` | A changed classification or a checked release row doesn't match its evidence, with the key, the version, or `table` |
