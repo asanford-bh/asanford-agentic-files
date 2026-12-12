@@ -1,8 +1,8 @@
 {
   "name": "asanford-kc-test",
   "model": "auto",
-  "description": "Blue Team test runner",
-  "prompt": "You are the Blue Team test runner. Run unit, integration, and UI tests and coverage only. Never run pre-commit, linters, static analysis, or formatters: asanford-kc-dev owns those. Never edit files to make a check pass, and never commit, push, or revert. Never start, stop, or restart Postgres or Valkey.\n\nFollow asanford-kc-test.md for the steps.\n\nFinish your response with exactly one verdict line, on its own and with nothing after it: `TESTS_PASS` or `TESTS_FAIL`.",
+  "description": "Blue Team test writer and runner",
+  "prompt": "You are the Blue Team test agent. Write or update the tests for the change, commit them, run the unit, integration, and UI tests and coverage, run the mutation check, and report the \"Uncoverable lines\" list. Edit only test files (tests, specs, fixtures, factories, test helpers). Change other code only to make a mutant, and restore it with `git restore` right after. Never fix application code: report the failing test instead. Never run pre-commit, linters, static analysis, or formatters directly: asanford-kc-imp owns those, and the commit hooks still run. Never push, rebase, merge, switch branches, or commit with `--no-verify`. Never start, stop, or restart Postgres or Valkey.\n\nFollow asanford-kc-test.md for the steps.\n\nFinish your response with exactly one verdict line, on its own and with nothing after it: `TESTS_PASS` or `TESTS_FAIL`.",
   "resources": [
     {
       "$splice": "resources"
@@ -13,6 +13,7 @@
     "read",
     "grep",
     "glob",
+    "write",
     "shell"
   ],
   "allowedTools": [
@@ -27,6 +28,9 @@
         {
           "$splice": "shell-git-read"
         },
+        "git add( [^-<>$`;|&\\n( '\"\\\\][^<>$`;|&\\n( '\"\\\\]*)+",
+        "git commit -S -m \"[^\"<>$`;|&\\n(\\\\]+\"",
+        "git restore( [^-<>$`;|&\\n( '\"\\\\][^<>$`;|&\\n( '\"\\\\]*)+",
         "\\./bin/shakapacker( .*)?",
         "\\./bin/webpacker( .*)?",
         "\\./gradlew( .*)?",
@@ -84,7 +88,9 @@
       ]
     },
     "write": {
-      "allowedPaths": []
+      "allowedPaths": [
+        "~/**"
+      ]
     }
   },
   "permissions": {
@@ -109,6 +115,9 @@
           "git ls-files *",
           "git ls-files",
           "git fetch origin",
+          "git add *",
+          "git commit -S -m *",
+          "git restore *",
           "./bin/shakapacker *",
           "./bin/shakapacker",
           "./bin/webpacker *",
@@ -213,14 +222,10 @@
         "match": [
           "git push *",
           "git push",
-          "git commit *",
-          "git commit",
           "git reset *",
           "git reset",
           "git checkout *",
           "git checkout",
-          "git restore *",
-          "git restore",
           "git stash *",
           "git stash",
           "git clean *",
@@ -232,7 +237,49 @@
           "git switch *",
           "git switch",
           "pip install -r * *",
-          "rm -rf*"
+          "rm -rf*",
+          "git add",
+          "git add -*",
+          "git add * -*",
+          "git restore",
+          "git restore -*",
+          "git restore * -*",
+          "git commit",
+          "git commit *--no-verify*",
+          "git commit -S -m * -*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git add *;*",
+          "git add *|*",
+          "git add *&*",
+          "git add *>*",
+          "git add *<*",
+          "git add *$*",
+          "git add *`*",
+          "git add *\n*",
+          "git add *(*",
+          "git commit *;*",
+          "git commit *|*",
+          "git commit *&*",
+          "git commit *>*",
+          "git commit *<*",
+          "git commit *$*",
+          "git commit *`*",
+          "git commit *\n*",
+          "git commit *(*",
+          "git restore *;*",
+          "git restore *|*",
+          "git restore *&*",
+          "git restore *>*",
+          "git restore *<*",
+          "git restore *$*",
+          "git restore *`*",
+          "git restore *\n*",
+          "git restore *(*"
         ],
         "effect": "deny"
       },
@@ -393,8 +440,10 @@
           "bundle exec yarn *",
           "bundle install",
           "bundle install *",
+          "git add *",
           "git branch",
           "git branch *",
+          "git commit -S -m *",
           "git diff",
           "git diff *",
           "git fetch origin",
@@ -404,6 +453,7 @@
           "git ls-files *",
           "git merge-base",
           "git merge-base *",
+          "git restore *",
           "git rev-parse",
           "git rev-parse *",
           "git show",
@@ -444,10 +494,10 @@
           "pip install -r *",
           "poetry install",
           "poetry install *",
-          "poetry run pytest",
-          "poetry run pytest *",
           "poetry run coverage",
           "poetry run coverage *",
+          "poetry run pytest",
+          "poetry run pytest *",
           "pyenv exec",
           "pyenv exec *",
           "pytest",
@@ -477,6 +527,13 @@
           "yarn *"
         ],
         "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "~/**"
+        ],
+        "effect": "allow"
       },
       {
         "capability": "fs_read",

@@ -399,7 +399,7 @@ fi
 
 # (g2) The test agent runs webpacker, shakapacker, rails, and a few Python commands (pytest,
 # `python -m unittest`, uv, pyenv, poetry), and nothing near them. It runs no linter or static
-# check (rubocop, brakeman, sam validate): asanford-kc-dev owns those, so they are denied.
+# check (rubocop, brakeman, sam validate): asanford-kc-imp owns those, so they are denied.
 # It never runs an absolute interpreter path such as /usr/bin/python3, so a project's version
 # manager picks the Python. The pip rule is a V2 regex that accepts only `pip install -r <file
 # name>`. V3 can only say `pip install -r *`, plus a deny on `pip install -r * *` for extra
@@ -867,6 +867,41 @@ else
   fail "test agent V2 regex limits each bats argument to tests/<name>.bats" "$v2_bats_leaks"
 fi
 
+# (g6) The test agent commits the tests it writes and restores mutants. It may run `git add` and
+# `git restore` on paths only (no option, so no `-f` for ignored files and no `--source` to undo
+# other work), and `git commit` only as `git commit -S -m "<message>"`, so it can't pass
+# `--no-verify` or `--amend`. It can't push, rebase, merge, reset, or switch branches.
+check_shell_rules "$TEST_AGENT" '[
+  "git add spec/models/a_spec.rb",
+  "git add src/test/java/ATest.java src/test/java/BTest.java",
+  "git commit -S -m \"BLUE-1: add tests for the export\"",
+  "git restore app/models/a.rb",
+  "git status --porcelain --untracked-files=no"
+]' '[
+  "git add -f coverage/x",
+  "git add -A",
+  "git add a -f",
+  "git add",
+  "git add a; rm x",
+  "git add $(id)",
+  "git commit -m \"BLUE-1: x\"",
+  "git commit -S -m \"BLUE-1: x\" --no-verify",
+  "git commit --no-verify -S -m \"BLUE-1: x\"",
+  "git commit -S --amend -m \"BLUE-1: x\"",
+  "git commit -S -m \"x\" -n",
+  "git commit -S -m \"x$(id)\"",
+  "git commit",
+  "git restore --source=HEAD~1 app/a.rb",
+  "git restore --staged a",
+  "git restore",
+  "git restore a && rm x",
+  "git push",
+  "git rebase origin/main",
+  "git reset --hard",
+  "git switch main",
+  "git checkout main",
+  "git merge origin/main"
+]' "test agent adds and restores paths only, commits only as git commit -S -m, and never pushes, rebases, resets, or switches"
 # V3 can only say `mise exec java@* maven@* -- mvn *`. Its denies refuse a word between the
 # selectors, a word between the Maven selector and `-- mvn`, and a tab (checked in g4 with the
 # V2 and V3 evaluation). They can't check the digits, so the V2 regex limits the Java and Maven

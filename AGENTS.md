@@ -62,11 +62,11 @@ agents/                   # Kiro agent configs, generated from agents/src/ and c
   blue.json               # plain Kiro CLI agent (not KiroCrew): full access by the user's decision, no deny rules, works with the user directly, no crew block, never delegates
   blue-planner.json       # plain Kiro CLI planner (not KiroCrew): read-only, talks to the user, hands an approved plan to blue; shares no lists with asanford-kc-planner
   asanford-kc-orchestrator.json            # main KiroCrew agent and only delegator: ops and research, runs the pipeline with spawn_run
-  asanford-kc-planner.json    # KiroCrew planner: no write tool, read-only shell, never spawns; returns questions or a plan to asanford-kc-orchestrator
-  asanford-kc-dev.json        # implementer: finds and runs the repo's linters and pre-checks, commits, never publishes
+  asanford-kc-planner.json    # KiroCrew planner: no write tool, read-only shell, never spawns; returns research findings to asanford-kc-orchestrator
+  asanford-kc-imp.json        # implementer: finds and runs the repo's linters and pre-checks, commits, writes no tests, never publishes
   asanford-kc-reviewer.json   # read-only diff review against the original task and plan
   asanford-kc-security.json   # read-only security review with scanners, gated on app and infra diffs
-  asanford-kc-test.json       # runs tests, coverage, and test asset compile, gated on repo tests; no linters (asanford-kc-dev finds and runs those)
+  asanford-kc-test.json       # writes and commits tests (git add, git restore, git commit -S -m only), runs tests, coverage, the mutation check, and test asset compile, gated on repo tests; no linters (asanford-kc-imp finds and runs those)
   asanford-kc-publisher.json  # publishes branches and opens PRs; no write tool, limited shell, atlassian and github MCP only (see docs/agent-design.md)
   asanford-kc-ci-reviewer.json  # reads GitHub, Jenkins, and Codecov results for the PR
   asanford-kc-flaky-triage.json # weekly read-only flaky test triage; its only shell command is the flaky-tests script; drafts one ticket per application
@@ -78,12 +78,12 @@ agents/                   # Kiro agent configs, generated from agents/src/ and c
   asanford-kc-priority.json   # read-only BLUE priority queue (classify or release-table); no shell, no write tool; `asanford-kc-orchestrator` stores its report
   asanford-kc-sre-investigator.json # read-only investigation of one Grafana alert per run; no shell, no write tool; reads only the sumo skill folder; `asanford-kc-orchestrator` does every Slack post and Jira write
   prompts/                # prompt files, copied into ~/.kiro/prompts
-    asanford-kc-pipeline.md   # asanford-kc-orchestrator delegation pipeline, verdicts, and fix-loop rules
+    asanford-kc-pipeline.md   # asanford-kc-orchestrator delegation pipeline, verdicts, and attempt rules
     asanford-kc-orchestrator.md            # asanford-kc-orchestrator entrypoint rules and handoff table
-    asanford-kc-dev.md        # asanford-kc-dev workflow, origin/main base, IMPLEMENTED/BLOCKED verdict
+    asanford-kc-imp.md        # asanford-kc-imp workflow, origin/main base, IMPLEMENTED/BLOCKED verdict
     asanford-kc-publisher.md  # asanford-kc-publisher publish and PR rules, PUBLISHED/BLOCKED verdict
-    asanford-kc-planner.md    # asanford-kc-planner rules and QUESTIONS/PLAN_READY verdict
-    asanford-kc-test.md       # asanford-kc-test steps, TESTS_PASS/TESTS_FAIL verdict
+    asanford-kc-planner.md    # asanford-kc-planner rules and RESEARCH_DONE/BLOCKED verdict
+    asanford-kc-test.md       # asanford-kc-test steps: write and commit tests, run them, mutation check, Uncoverable lines, TESTS_PASS/TESTS_FAIL verdict
     asanford-kc-reviewer.md   # asanford-kc-reviewer steps, test quality and mutation check review, APPROVED/NEEDS_CHANGES verdict
     asanford-kc-ci-reviewer.md # asanford-kc-ci-reviewer steps, CodeRabbit thread rules, CI_PASS/CI_FAIL/CI_PENDING verdict
     asanford-kc-flaky-triage.md # asanford-kc-flaky-triage steps and report format
@@ -242,7 +242,7 @@ npx skills update
 - The pipeline lives only in `agents/prompts/asanford-kc-pipeline.md`, which only `asanford-kc-orchestrator` lists in `resources`. Don't move it into `steering/`: every agent loads `~/.kiro/steering/**/*.md`, so the stage agents would pick it up too.
 - Every agent file carries both V2 `toolsSettings` (read by Kiro CLI V2 and KiroCrew's gate) and V3 `permissions.rules`. Change both together. Write one command per `allowedCommands` entry: KiroCrew enforces shell limits only through `denyByDefault: true` plus `allowedCommands`. Run `kiro-cli agent upgrade <copy of agents/> --dry-run` only against a copy, never against `agents/` or `~/.kiro/agents`. The exceptions (V3-only deny rules) and the reasoning are in [docs/agent-design.md](docs/agent-design.md#kiro-cli-v2-and-v3-settings).
 - `blue` and `blue-planner` are plain Kiro CLI agents, not KiroCrew agents: no `crew` block, no `spawn_run`, no verdict lines. Only `asanford-kc*` run under KiroCrew, and only `asanford-kc-orchestrator` delegates. `blue-planner` duplicates its tool, shell, and V3 lists instead of sharing them with `asanford-kc-planner`, so edit each file on its own, and keep it read-only: no `fs_write` allow, an `fs_write` deny, no build, test, `rg`, or scanner shell commands, a shell deny on `*` that excludes only its allow list, no `code` tool, and the shell denies for redirection, substitution, `&`, newlines, `(`, and `--output` tricks in `git diff`, `git log`, and `git show`. `blue` has full access by the user's decision and no deny rules, so don't add any. Both carry the same `agentSpawn` hook. `tests/agents.sh` checks all of this. Reasons: [docs/agent-design.md](docs/agent-design.md#blue-and-blue-planner).
-- The `asanford-kc-dev` V3 denies block the direct `git push`, `gh pr create`, and `gh pr merge` commands and the listed GitHub write tools. They are not a complete lock: the known gaps are in [docs/agent-design.md](docs/agent-design.md#v3-only-deny-rules).
+- The `asanford-kc-imp` V3 denies block the direct `git push`, `gh pr create`, and `gh pr merge` commands and the listed GitHub write tools. They are not a complete lock: the known gaps are in [docs/agent-design.md](docs/agent-design.md#v3-only-deny-rules).
 - `asanford-kc-publisher` opens a PR with `gh pr create --base <main or a BLUE- branch> --head <branch> [--draft] --fill-first --body-file /tmp/pr-<repo>-<branch>.md` (a stacked PR uses a `BLUE-` base; V2 requires `--head` and `--base` once each in either order, with the other flags around them, V3 only this order) and edits the description with `gh pr edit <n> --body-file ...`. `asanford-kc-orchestrator` writes the body file, and without its path the publisher reports `BLOCKED`. It uses `update_pull_request` for title edits only. Rules: [docs/agent-design.md](docs/agent-design.md#asanford-kc-publisher).
 - V3 shell, web, and MCP patterns treat `*` as the only wildcard (see the [Kiro permissions docs](https://kiro.dev/docs/permissions)), so `?` and `[` are literal in V3 rules and the V2 regexes are the real gate. Details and the post-install smoke test: [docs/agent-design.md](docs/agent-design.md#v3-wildcards).
 - `asanford-kc-reviewer` may run the CodeRabbit CLI (`coderabbit review --agent`, `coderabbit auth status`), which uploads the diff to CodeRabbit. Its V2 regex allows only fixed review flags (not `--config`, `-c`, or `--api-key`), and a V3 deny backs it up. Login and logout aren't allowed. Details: [docs/agent-design.md](docs/agent-design.md#asanford-kc-reviewer-and-the-coderabbit-cli).

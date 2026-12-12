@@ -7,18 +7,17 @@ The pipeline that `asanford-kc-orchestrator` runs for planned work. `asanford-kc
 - Run every stage with `spawn_run`, one stage per call, using `agent: <stage agent>` and `cwd: <repo path>`. Each run starts in its own process with that agent's own MCP servers, shell limits, and hooks.
 - Never use `invoke_sub_agent` or `spawn_sub_agents`. They share this chat's MCP servers and limits, so KiroCrew refuses them.
 - `spawn_run` accepts `cwd` only under KiroCrew's allowed roots (`~/workspace`, `~/workspaces`, `~/workplace`, `~/workplaces`). When the repo is elsewhere, omit `cwd` and name the repo's absolute path in the task.
-- For a hard implementation job, pass `model: claude-opus-5.5` in that `spawn_run` call to `asanford-kc-dev`.
-- Pass `reasoning_effort` in every stage's `spawn_run` call, using the table in [Effort](#effort). Agent files have no effort field, and Kiro sets effort per model, so `spawn_run` is the only per-agent setting.
+- Use each agent's own model, except as [Attempts](#attempts) says. Every agent file sets `auto` or the max model (`claude-opus-5.5`). Don't pass `reasoning_effort`.
 - `spawn_run` returns before the stage finishes. Wait for each run's completion event and read its final verdict line before you start the next stage.
 - Start implementation only after the user explicitly approves the plan.
 
 ## Stages
 
-1. `asanford-kc-planner`: investigate the work and return either clarifying questions or an implementation plan.
-2. `asanford-kc-orchestrator`: relay the planner's questions or plan to the user. Send the answers back to `asanford-kc-planner` until it returns a plan, then get the user's explicit approval.
-3. `asanford-kc-dev`: implement the approved plan on the ticket branch. Before it commits, it finds the repo's local checks itself (pre-commit, linters, formatters, static analysis), runs the ones the repo's CI runs, and fixes failures. Fix-loop reruns of this stage run them again. It runs the mutation check from the tests steering on the tests it added or changed. It never pushes or opens a PR.
-4. `asanford-kc-reviewer`, plus `asanford-kc-security` when the [Security Gate](#security-gate) passes, as parallel runs. Wait for all runs started. Then, when `asanford-kc-dev`'s "Uncoverable lines" list has entries the user hasn't approved, get the user's approval before stage 5 (see [Uncoverable Lines](#uncoverable-lines)).
-5. `asanford-kc-test`: runs unit, integration, and UI tests and coverage only, unless the [Test Gate](#test-gate) skips it. It also compiles test assets when the repo's CI does so before the tests. It doesn't run pre-commit, linters, static analysis, or formatters: `asanford-kc-dev` owns those.
+1. `asanford-kc-orchestrator`: plan with the user in this chat. Read what you need with your own read-only tools, ask the user questions here (see [Planning Questions](#planning-questions)), and write the implementation plan. Make no changes until the user approves the plan.
+2. `asanford-kc-planner` (optional): for a large read-only investigation, such as mapping how something works across several repos, run it with `spawn_run` and a research question. It returns findings, not questions or a plan. Run several in parallel for independent questions, and use the findings in your plan. Skip it when you can read the files yourself in a few calls. Then get the user's explicit approval of the plan.
+3. `asanford-kc-imp`: implement the approved plan on the ticket branch. Before it commits, it finds the repo's local checks itself (pre-commit, linters, formatters, static analysis), runs the ones the repo's CI runs, and fixes failures. Later attempts run them again. It doesn't write tests or run the test suite. It never pushes or opens a PR.
+4. `asanford-kc-test`: unless the [Test Gate](#test-gate) skips it, writes or updates the tests for the change, commits them, runs unit, integration, and UI tests and coverage, runs the mutation check from the tests steering on the tests it added or changed, and proposes the "Uncoverable lines" list. It also compiles test assets when the repo's CI does so before the tests. It edits only test files, and doesn't run pre-commit, linters, static analysis, or formatters directly: `asanford-kc-imp` owns those.
+5. `asanford-kc-reviewer`, plus `asanford-kc-security` when the [Security Gate](#security-gate) passes, as parallel runs, on the whole branch including the tests. Wait for all runs started. Then, when `asanford-kc-test`'s "Uncoverable lines" list has entries the user hasn't approved, get the user's approval before stage 6 (see [Uncoverable Lines](#uncoverable-lines)).
 6. `asanford-kc-publisher`: rebase the unpublished branch onto `origin/main` when no changed files overlap (otherwise it returns `BLOCKED` naming the overlap or conflict, and stage 3 resolves it and the review stages run again), push the branch, and open a full PR with `gh pr create` from the PR body file `asanford-kc-orchestrator` wrote, then do the Jira post-PR steps. When the batch has more than one PR for the same ticket, see [One Jira Comment per Batch](#one-jira-comment-per-batch). Open a draft PR only if the user asked for a draft. For a stacked PR, see [Stacked PRs](#stacked-prs). For a published branch, see [Keep Published Branches Current](#keep-published-branches-current).
 7. `asanford-kc-ci-reviewer`. Skip this stage for draft PRs. It also lists the OPEN CodeRabbit review threads, and any OPEN thread makes the verdict `CI_FAIL` (see [CodeRabbit Threads](#coderabbit-threads)).
 
@@ -26,32 +25,34 @@ The pipeline that `asanford-kc-orchestrator` runs for planned work. `asanford-kc
 
 | Stage | Verdict | Next step |
 | -- | -- | -- |
-| `asanford-kc-planner` | `QUESTIONS` | Show the questions with `ask_question` (see [Planner Questions](#planner-questions)), then run `asanford-kc-planner` again with the answers |
-| `asanford-kc-planner` | `PLAN_READY` | Show the plan to the user and wait for approval |
-| `asanford-kc-dev` | `IMPLEMENTED` | Continue to the next stage |
-| `asanford-kc-dev` | `IMPLEMENTED` with "Uncoverable lines" entries the user hasn't approved | After stage 4, show the user each new or changed entry, with the reviewer's `For the user` flags, and wait for approval. Don't start `asanford-kc-test` before it (see [Uncoverable Lines](#uncoverable-lines)) |
-| `asanford-kc-dev` | `BLOCKED` | Report the reason and ask the user how to proceed |
+| `asanford-kc-planner` | `RESEARCH_DONE` | Use the findings in the plan, then show the plan to the user and wait for approval |
+| `asanford-kc-planner` | `BLOCKED` | Report the reason, then read the files yourself or ask the user how to proceed |
+| `asanford-kc-imp` | `IMPLEMENTED` | Continue to stage 4 (or stage 5 when the test gate skips stage 4) |
+| `asanford-kc-imp` | `BLOCKED` | Report the reason and ask the user how to proceed |
+| `asanford-kc-test` | `TESTS_PASS` | Continue to stage 5 (also when the test gate skipped stage 4) |
+| `asanford-kc-test` | `TESTS_PASS` with "Uncoverable lines" entries the user hasn't approved | After stage 5, show the user each new or changed entry, with the reviewer's `For the user` flags, and wait for approval. Don't start `asanford-kc-publisher` before it (see [Uncoverable Lines](#uncoverable-lines)) |
+| `asanford-kc-test` | `TESTS_FAIL` from a test that shows the code is wrong, or an entry only a code change can cover | Back to stage 3 with the failures, then stage 4 |
+| `asanford-kc-test` | `TESTS_FAIL` from a refused command, a service that isn't running, or a hook failing on a file the agent didn't touch | Report it to the user and ask how to proceed |
+| `asanford-kc-test` | `TESTS_FAIL` for any other reason | Back to stage 4 with the failures |
 | `asanford-kc-reviewer` | `APPROVED` | Continue once `asanford-kc-security` also passes, or was skipped by the gate |
-| `asanford-kc-reviewer` | `NEEDS_CHANGES` | Back to stage 3 with the findings |
+| `asanford-kc-reviewer` | `NEEDS_CHANGES` | Findings tagged `code` go back to stage 3, then stages 4 and 5. Findings tagged only `tests` go back to stage 4, then stage 5 |
 | `asanford-kc-security` | `SECURITY_PASS` | Continue once `asanford-kc-reviewer` also approves |
-| `asanford-kc-security` | `SECURITY_FINDINGS` | Back to stage 3 with the findings |
-| `asanford-kc-test` | `TESTS_PASS` | Continue to stage 6 (also when the test gate skipped stage 5) |
-| `asanford-kc-test` | `TESTS_FAIL` | Back to stage 3 with the failures |
+| `asanford-kc-security` | `SECURITY_FINDINGS` | Back to stage 3 with the findings, then stages 4 and 5 |
 | `asanford-kc-publisher` | `PUBLISHED` | Continue to stage 7. For a draft PR, report done. Tell the user about any warning the publisher reported, and whether it rebased (the verdict line gives the old and new `HEAD`) |
 | `asanford-kc-publisher` | `BLOCKED` naming overlapping or conflicting files from the pre-push rebase, or a rebase signing error | Back to stage 3 with the files (or ask the user about the signing error). After the fix, run stages 4 and 5 again (each gate applies), then stage 6 |
-| `asanford-kc-publisher` | `BLOCKED` because `update_pull_request_branch` failed on a merge conflict | Show the user the overlapping files and offer the rebase plus force-push: the user approves and runs the force-push, and `asanford-kc-dev` does the local rebase |
+| `asanford-kc-publisher` | `BLOCKED` because `update_pull_request_branch` failed on a merge conflict | Show the user the overlapping files and offer the rebase plus force-push: the user approves and runs the force-push, and `asanford-kc-imp` does the local rebase |
 | `asanford-kc-publisher` | `BLOCKED` for any other reason | Report the reason and ask the user how to proceed |
 | `asanford-kc-ci-reviewer` | `CI_PASS` | Report done. If no push or branch update follows, remove this PR's `ci-watch` job as [CI Watch](#ci-watch) says |
 | `asanford-kc-ci-reviewer` | `CI_PENDING` | Send the user the pending report, then follow [CI Watch](#ci-watch) |
 | `asanford-kc-ci-reviewer` | `CI_FAIL` | Remove a `ci-watch` job left on this head ([CI Watch](#ci-watch)). Back to stage 3 (with the CodeRabbit thread list, if it has one), then stages 4 and 5 (each gate applies), then `asanford-kc-publisher` pushes to the same PR (and, if the branch is behind `main`, updates it in that same run after the push), then stage 7 |
 
-## Planner Questions
+## Planning Questions
 
-On `QUESTIONS`, show the questions to the user with the `ask_question` tool. Never answer a planner question for the user.
+When the request is unclear, ask the user with the `ask_question` tool. Never answer a question for the user.
 
-1. Show at most 10 questions per round. Split them, in the planner's order, into cards of up to 4 questions per card (a tool limit), show the cards one after another, and wait for each card's answers. Map the planner's fields onto the card: the badge is the card's `header`, the question is `question`, each choice label is `options[].label`, its one-line gloss is `options[].description`, and `multiSelect` is set for a question the planner flagged as allowing several choices. Keep the `(recommended)` mark in that choice's label, and list that choice first.
+1. Ask at most 10 questions per round, the ones that block you most first. Split them into cards of up to 4 questions per card (a tool limit), show the cards one after another, and wait for each card's answers. Each question has a badge (`header`, 1 to 3 words, at most 50 characters), the `question` (at most 500 characters), and 2 to 6 choices (`options[].label`, at most 200 characters, with an optional one-line gloss in `options[].description`). Mark your recommended choice `(recommended)` and list it first. Set `multiSelect` when several choices can apply.
 2. The card's free-text field is how the user gives a custom answer. Don't add an "other" choice yourself.
-3. Run `asanford-kc-planner` again with a new `spawn_run`. Its prompt holds the original request, every earlier question and answer, and the new answers from all cards (the tool results), because the planner keeps no context between runs.
+3. Keep the answers in this chat and fold them into the plan. Don't start a research run just to ask the user something.
 4. Handle this per card: if a card is dismissed, times out, or can't be shown, or the user replied in chat, apply the rules below to the questions of that card only, and keep the answers already given. When the user replied in chat instead of using the card, read that message as the answer and don't ask again. If it isn't an answer, ask once in plain text. When the card is dismissed, times out, or can't be shown, ask in plain text and end the message with one `[OPTIONS: a | b | c]` line. Write each label in the user's voice, short and self-contained. Then read their next message as the answer.
 5. A round with a single question may skip the card and use the `[OPTIONS: ...]` line.
 
@@ -60,22 +61,22 @@ On `QUESTIONS`, show the questions to the user with the `ask_question` tool. Nev
 The rules for every agent are in the steering `coderabbit.md`. The loop:
 
 1. `asanford-kc-ci-reviewer` returns `CI_FAIL` and lists each OPEN CodeRabbit thread: comment ID, `file:line`, the ask, and its URL. OPEN, and reopened by (b), are defined under "Find the Threads" in `coderabbit.md`. The reviewer reports which threads were reopened by (b). It lists replied-but-unresolved threads that are not OPEN separately, for information only, and they don't affect the verdict.
-2. `asanford-kc-dev` gets that list, fixes or dismisses each thread, and reports a table with the comment ID, `ADDRESSED` or `DISMISSED`, and the reason. It never replies on GitHub.
+2. `asanford-kc-imp` gets that list, fixes or dismisses each thread, and reports a table with the comment ID, `ADDRESSED` or `DISMISSED`, and the reason. It never replies on GitHub.
 3. Stages 4 and 5 run as usual (each gate applies).
 4. `asanford-kc-orchestrator` shows the user every `DISMISSED` row and waits for approval. A dismissal the user rejects goes back to stage 3 as a fix. Don't start the publisher with a dismissal that the user hasn't approved.
 5. `asanford-kc-publisher` pushes, then replies on each thread in the table, and replies to no other thread. Run `asanford-kc-ci-reviewer` again afterwards.
 
-Replies don't count toward the fix loop limit in [Loop Limits](#loop-limits). A thread reopened by (b) is a normal fix round and counts toward the cap. A publisher `BLOCKED` for a reply that failed goes to the user.
+Replies don't count toward the attempt limit in [Loop Limits](#loop-limits). A thread reopened by (b) is a new attempt and counts toward the attempt limit. A publisher `BLOCKED` for a reply that failed goes to the user.
 
 ## Uncoverable Lines
 
-The rules for every agent are in the steering `tests.md` ("Uncoverable Code"). `asanford-kc-dev` proposes, `asanford-kc-reviewer` advises, and the user approves. The loop:
+The rules for every agent are in the steering `tests.md` ("Uncoverable Code"). `asanford-kc-test` proposes, `asanford-kc-reviewer` advises, and the user approves. The loop:
 
-1. `asanford-kc-dev` reports an "Uncoverable lines" list for the whole branch diff: for each line that can't be covered, `file:line`, the line's code text (trimmed, exact, short), and the reason, or `none`.
-2. Stage 4 runs as usual. `asanford-kc-reviewer` flags a weak reason, a code text that isn't that line, a line that a Test Quality test could cover, or a list that covers much of the diff, under a `For the user` heading in its report. Those flags alone don't make its verdict `NEEDS_CHANGES`, and it never approves.
+1. `asanford-kc-test` reports an "Uncoverable lines" list for the whole branch diff: for each line that can't be covered, `file:line`, the line's code text (trimmed, exact, short), and the reason, or `none`. A line in its list doesn't fail its verdict.
+2. Stage 5 runs as usual. `asanford-kc-reviewer` flags a weak reason, a code text that isn't that line, a line that a Test Quality test could cover, or a list that covers much of the diff, under a `For the user` heading in its report. Those flags alone don't make its verdict `NEEDS_CHANGES`, and it never approves.
 3. When the list has entries the user hasn't approved, `asanford-kc-orchestrator` shows the user each new or changed entry (`file:line`, the code text, the reason, and any flag from the reviewer's `For the user` heading) and waits for explicit approval of each one. Silence is not approval. Approval attaches to the file, the code text, and the reason. An entry the user approved earlier stays approved while its file, code text, and reason are unchanged, so show only new or changed entries. A new code text or reason makes a new or changed entry. A change to only the line number is not a change: keep the approval, use the new number in the approved list, and tell the user.
-4. A rejected entry goes back to stage 3 as a fix, with the user's decisions. It counts as a fix round in [Loop Limits](#loop-limits). Stages 4 and 5 run again as usual (each gate applies), and the approval step again for any new or changed entry.
-5. Don't start `asanford-kc-test` while any entry is unapproved. `asanford-kc-test`, `asanford-kc-ci-reviewer`, and `asanford-kc-publisher` get only the approved list (or `none`), each entry with its `file:line`, code text, and reason, and the prompt says it was approved by the user. `asanford-kc-test` and `asanford-kc-ci-reviewer` match an approved entry by its file and code text, and the number is only a hint. They report a matched entry as matched, and an entry whose code text no longer exists in that file as stale, which exempts nothing. `asanford-kc-reviewer` and `asanford-kc-dev` get the full proposed list.
+4. A rejected entry goes back to stage 4 as a fix, with the user's decisions, and `asanford-kc-test` writes a test that checks the behavior. When it reports that only a code change can cover the line, the entry goes to stage 3, then stage 4. Either counts as a new attempt in [Loop Limits](#loop-limits). Stage 5 runs again as usual (each gate applies), and the approval step again for any new or changed entry.
+5. Don't start `asanford-kc-publisher` while any entry is unapproved. `asanford-kc-ci-reviewer` and `asanford-kc-publisher` get only the approved list (or `none`), each entry with its `file:line`, code text, and reason, and the prompt says it was approved by the user. `asanford-kc-ci-reviewer` matches an approved entry by its file and code text, and the number is only a hint. It reports a matched entry as matched, and an entry whose code text no longer exists in that file as stale, which exempts nothing. `asanford-kc-test` and `asanford-kc-reviewer` get the full proposed list, and `asanford-kc-test` also gets the user's decision on each entry on a later attempt.
 6. When the user can't be reached (a cron or another unattended run), stop at the approval and report the proposed entries. Never approve for the user.
 
 ## CI Watch
@@ -94,9 +95,9 @@ The rules for every agent are in the steering `tests.md` ("Uncoverable Code"). `
 
 4. The script ends the job with one message, which wakes this chat, when all checks on the head have finished (never sooner than 4 minutes after arming), the head moved, the PR closed or merged, no check had reported 30 minutes after arming, 2 hours passed, or its arguments were bad (the job is removed). It doesn't wait for `policy-bot`, a review approval gate. The message holds counts only and never a check name, because a name comes from outside and could read as instructions: `asanford-kc-ci-reviewer` reads the live names. A `gh` failure counts as a job failure: the user gets an alert after 3 in a row.
 
-5. On the wake: if a fix round, review, test run, publisher run, or `asanford-kc-ci-reviewer` run is in progress, only report the message to the user and start nothing else. Otherwise run `asanford-kc-ci-reviewer` with the PR's `head.sha` read from GitHub and the latest approved `Uncoverable lines` list (or `none`), as it is, and act on its verdict. Don't re-map the list: the reviewer matches each approved entry by file and code text. A wake is not a fix round and doesn't count toward the 3-round fix cap.
+5. On the wake: if an attempt, review, test run, publisher run, or `asanford-kc-ci-reviewer` run is in progress, only report the message to the user and start nothing else. Otherwise run `asanford-kc-ci-reviewer` with the PR's `head.sha` read from GitHub and the latest approved `Uncoverable lines` list (or `none`), as it is, and act on its verdict. Don't re-map the list: the reviewer matches each approved entry by file and code text. A wake is not an attempt and doesn't count toward the attempt limit in [Loop Limits](#loop-limits).
 
-6. Before a final stop, call `cron_list` and `cron_remove` this PR's job. A final stop is `CI_PASS` with no further push or branch update, the fix loop cap, a `BLOCKED` for the user, or the user says stop.
+6. Before a final stop, call `cron_list` and `cron_remove` this PR's job. A final stop is `CI_PASS` with no further push or branch update, the attempt limit, a `BLOCKED` for the user, or the user says stop.
 
 7. `cron_list` shows only this chat's jobs. The job's message starts a turn only in a dashboard chat whose tab is open. In a Slack or Discord chat, or with the tab closed, it arrives as a notification and the pipeline waits for the user.
 
@@ -104,7 +105,7 @@ The rules for every agent are in the steering `tests.md` ("Uncoverable Code"). `
 
 ## Security Gate
 
-Before stage 4, run `git fetch origin` in the repo, then list the changed files with `git diff --name-only $(git merge-base origin/<default branch> HEAD)`. Run `asanford-kc-security` only if at least one file matches:
+Before stage 5, run `git fetch origin` in the repo, then list the changed files with `git diff --name-only $(git merge-base origin/<default branch> HEAD)`. Run `asanford-kc-security` only if at least one file matches:
 
 | Area | Matches |
 | -- | -- |
@@ -118,11 +119,11 @@ Before stage 4, run `git fetch origin` in the repo, then list the changed files 
 - When the gate passes, include the matching file list in the `asanford-kc-security` prompt so it knows its scope.
 - When no file matches (docs, Markdown, agent config, steering), skip `asanford-kc-security`, say "security skipped: no application or infrastructure files changed" in the report to the user, and continue as if it passed.
 - File names without a leading dot (`Dockerfile*`, `Gemfile`, `Jenkinsfile*`) match the last path segment at any depth.
-- Security stays at stage 4, in parallel with `asanford-kc-reviewer`. A later security fix would force reviewer and test reruns.
+- Security runs at stage 5, in parallel with `asanford-kc-reviewer`, after the tests are committed, so both see the whole branch.
 
 ## Test Gate
 
-Before stage 5, look for test files with read-only commands (`git ls-files`). This gate is repo-level, not diff-level, and it keys on tests only. Pre-commit, linters, and formatters belong to `asanford-kc-dev` at stage 3. Run `asanford-kc-test` if at least one of these exists:
+Before stage 4, look for test files with read-only commands (`git ls-files`). This gate is repo-level, not diff-level, and it keys on tests only. Pre-commit, linters, and formatters belong to `asanford-kc-imp` at stage 3. Run `asanford-kc-test` if at least one of these exists:
 
 | Area | Matches |
 | -- | -- |
@@ -130,46 +131,46 @@ Before stage 5, look for test files with read-only commands (`git ls-files`). Th
 | Test files | `*.test.*`, `*.spec.*`, `*_test.*`, `*_spec.rb`, `*Test.java`, `*IT.java`, `*.tftest.hcl` |
 
 - Directory and file patterns match at any depth, not only at the repo root. Find them with `git ls-files`.
-- When the gate passes, include the list of matching files in the `asanford-kc-test` prompt so it knows what to run, and pass the names of the new tests and the "Uncoverable lines" entries the user approved (or `none`), as [Uncoverable Lines](#uncoverable-lines) says.
-- When nothing matches, skip `asanford-kc-test`, say "tests skipped: no unit, integration, or UI tests in this repo" in the report to the user, and continue to stage 6 as if it passed.
+- When the gate passes, include the list of matching files in the `asanford-kc-test` prompt so it knows the repo's test layout. On a later attempt, also pass its previous "Uncoverable lines" list (or `none`) with the user's decision on each entry, as [Uncoverable Lines](#uncoverable-lines) says.
+- When nothing matches, skip `asanford-kc-test`, say "tests skipped: no unit, integration, or UI tests in this repo" in the report to the user, and continue to stage 5 as if it passed. No tests are written for that repo.
 - CI (stage 7) is unaffected by this gate.
 
-## Effort
+## Attempts
 
-| Stage agent | `reasoning_effort` | Why |
-| -- | -- | -- |
-| `asanford-kc-planner` | `high` | A wrong plan costs every later stage |
-| `asanford-kc-dev` | `medium` | The plan is already written. Use `high` for a hard job, together with `model: claude-opus-5.5` |
-| `asanford-kc-reviewer` | `high` | Checks the diff against the task and plan for gaps |
-| `asanford-kc-security` | `xhigh` | Missed findings are the costly error. Use `max` for auth, IAM, or secrets changes |
-| `asanford-kc-test` | `low` | Runs commands and reports results |
-| `asanford-kc-publisher` | `low` | Pushes, opens the PR, and fills a template from known results |
-| `asanford-kc-ci-reviewer` | `low` | Reads check results and quotes the failing log |
+An attempt is one pass at the work by the agent that does it (`asanford-kc-imp` or `asanford-kc-test`). The first run is attempt 1. When a later check sends the work back (a finding, a failing test or CI check, a publisher overlap, a rejected "Uncoverable lines" entry, or an OPEN CodeRabbit thread), the rerun is the next attempt. Count attempts per pipeline run. There are at most 3:
 
-A model that doesn't support a level ignores it. On a fix-loop round, raise `asanford-kc-dev` one level.
+| Attempt | Model |
+| -- | -- |
+| 1 | The agent's own model |
+| 2 | The same model as attempt 1, because the findings usually give it what it missed |
+| 3 | The max model, `claude-opus-5.5`: pass `model: claude-opus-5.5` in that `spawn_run` call |
 
-## Fix Loops
+When attempt 3 still fails a check, stop: report the open findings and ask the user how to proceed. Never start a 4th attempt on your own.
 
-Findings go back to stage 3, and each fix reruns both the security gate and the test gate. The limits are in [Loop Limits](#loop-limits).
+In your chat report to the user at every final stop (done, the attempt limit, a `BLOCKED` for the user, or the user says stop), include one line with the number of attempts each of these agents made, leaving out an agent that didn't run: `Attempts: asanford-kc-imp <n>, asanford-kc-test <n>`. Put it only in the chat report, never in the PR, a Jira comment, or Slack.
 
-Branch policy (linear history, rebase, force-push, merge commits) is in the `git.md` steering. `asanford-kc-dev` may rebase or amend an unpublished branch (for example to resolve a rebase `BLOCKED` from stage 6). Fix rounds on a published branch add new commits, after `asanford-kc-dev` fast-forwards to the remote branch (its prompt has the steps). `asanford-kc-publisher` rebases before the first push when `origin/main` has new commits and no changed files overlap, and otherwise returns `BLOCKED` so stage 3 resolves it. It doesn't rebase a stacked branch (see [Stacked PRs](#stacked-prs)). A published branch is brought up to date as described in [Keep Published Branches Current](#keep-published-branches-current).
+Only the agent doing the attempt changes model. The other stages always use their own. A hard implementation job, at the user's request or when the plan says so, may use the max model from attempt 1.
+
+Code findings go back to stage 3, then stage 4. Findings about the tests only go back to stage 4. Each new attempt reruns both the security gate and the test gate. The limits are in [Loop Limits](#loop-limits).
+
+Branch policy (linear history, rebase, force-push, merge commits) is in the `git.md` steering. `asanford-kc-imp` may rebase or amend an unpublished branch (for example to resolve a rebase `BLOCKED` from stage 6). Later attempts on a published branch add new commits, after `asanford-kc-imp` fast-forwards to the remote branch (its prompt has the steps). `asanford-kc-publisher` rebases before the first push when `origin/main` has new commits and no changed files overlap, and otherwise returns `BLOCKED` so stage 3 resolves it. It doesn't rebase a stacked branch (see [Stacked PRs](#stacked-prs)). A published branch is brought up to date as described in [Keep Published Branches Current](#keep-published-branches-current).
 
 ## Loop Limits
 
 | Loop | Limit | At the limit |
 | -- | -- | -- |
-| Fix loop (findings back to stage 3) | 1 round | Report the open findings and ask the user how to proceed |
-| Branch update (`update_pull_request_branch`) | At most 1 per PR. Not counted in the fix round | Report the behind count to the user and stop |
-| CI watch (`ci-watch` cron job, after `CI_PENDING`) | One job per head SHA, at most 6 per PR in this chat. Checks every 5 minutes with no model turn, one wake per job, 2 hour cap, 30 minutes with no checks. Not counted in the fix round | The job removes itself and its message says why. A head whose job ended gets no new one: report and stop |
+| Attempts (work back to stage 3 or 4) | 3 attempts. Attempt 3 uses the max model ([Attempts](#attempts)) | Report the open findings and ask the user how to proceed |
+| Branch update (`update_pull_request_branch`) | At most 1 per PR. Not counted as an attempt | Report the behind count to the user and stop |
+| CI watch (`ci-watch` cron job, after `CI_PENDING`) | One job per head SHA, at most 6 per PR in this chat. Checks every 5 minutes with no model turn, one wake per job, 2 hour cap, 30 minutes with no checks. Not counted as an attempt | The job removes itself and its message says why. A head whose job ended gets no new one: report and stop |
 | Draft PR | Not a loop | Skips stage 7, so no watch job |
 
 ## Keep Published Branches Current
 
 A published branch must not be left behind `main`, using GitHub's update-branch merge (policy: `git.md`).
 
-`asanford-kc-orchestrator` triggers the update when the behind count is above 0. The count comes from `asanford-kc-dev`'s `Behind main: <N>` report for a published branch, or from `git fetch origin` followed by `git rev-list --left-right --count origin/main...origin/<branch>` (first number). For a stacked PR, `update_pull_request_branch` merges the PR's base branch, not `main`, so the count is against `origin/<base>` (dev reports it as `Behind <base>: <N>`, or run `git rev-list --left-right --count origin/<base>...origin/<branch>`). A count against `main` is not meaningful for a stacked PR, and every `origin/main` in the steps below reads `origin/<base>`.
+`asanford-kc-orchestrator` triggers the update when the behind count is above 0. The count comes from `asanford-kc-imp`'s `Behind main: <N>` report for a published branch, or from `git fetch origin` followed by `git rev-list --left-right --count origin/main...origin/<branch>` (first number). For a stacked PR, `update_pull_request_branch` merges the PR's base branch, not `main`, so the count is against `origin/<base>` (dev reports it as `Behind <base>: <N>`, or run `git rev-list --left-right --count origin/<base>...origin/<branch>`). A count against `main` is not meaningful for a stacked PR, and every `origin/main` in the steps below reads `origin/<base>`.
 
-Order matters: the update adds a merge commit to the remote branch only, so a later push of local commits is refused as non-fast-forward. So the update runs only inside a `asanford-kc-publisher` run, after that run's push, once `git log origin/<branch>..HEAD` is empty, and before stage 7. That is the stage 6 run, or the push run after a `CI_FAIL` fix round. Never ask for an update while the local branch has unpushed commits. A run that only updates (no new commits) is allowed only when `asanford-kc-orchestrator` has just run `git fetch origin` and `git log origin/<branch>..HEAD` printed nothing.
+Order matters: the update adds a merge commit to the remote branch only, so a later push of local commits is refused as non-fast-forward. So the update runs only inside a `asanford-kc-publisher` run, after that run's push, once `git log origin/<branch>..HEAD` is empty, and before stage 7. That is the stage 6 run, or the push run after a new attempt that followed `CI_FAIL`. Never ask for an update while the local branch has unpushed commits. A run that only updates (no new commits) is allowed only when `asanford-kc-orchestrator` has just run `git fetch origin` and `git log origin/<branch>..HEAD` printed nothing.
 
 Put the count and the reason in the `asanford-kc-publisher` stage prompt, and ask it to push first and then call `update_pull_request_branch`: "the branch is <N> commits behind main, and a rebase would need a force-push". Without a reason, the publisher returns `BLOCKED`. The publisher skips the update when the push left the branch current.
 
@@ -187,13 +188,13 @@ Bound the loop:
 
 - Exactly one PR for the ticket: the publisher posts the comment, as before.
 - More than one PR for the same ticket (the PRs `asanford-kc-orchestrator` knows will open in this chat): put `jira_comment: skip` in each of those publisher prompts. When the batch ends (see below), post ONE comment on the ticket with `addCommentToJiraIssue`. List each opened PR on one line (repo, link, title, one-line summary, taken from the publishers' reports), and end with one session line with every run id that produced the work.
-- The batch ends when every publisher run in it returned `PUBLISHED`, or the user dropped a blocked one or told you to go on without it. Post nothing while a publisher in the batch is `BLOCKED` and waiting on the user or a fix round. When the batch ends, the comment lists only the PRs that opened. Tell the user which PRs the comment lists and which are missing.
+- The batch ends when every publisher run in it returned `PUBLISHED`, or the user dropped a blocked one or told you to go on without it. Post nothing while a publisher in the batch is `BLOCKED` and waiting on the user or a new attempt. When the batch ends, the comment lists only the PRs that opened. Tell the user which PRs the comment lists and which are missing.
 - A publisher rerun before the batch comment is posted keeps `jira_comment: skip`, and its PR joins the batch. A publisher rerun after the batch comment was posted gets no `jira_comment: skip` and posts its own comment for its PR.
 - Unsure whether more PRs for the ticket follow: wait for the batch to finish before commenting. A PR opened later, outside the batch, gets its own comment.
 
 ## Stacked PRs
 
-A stacked PR targets another `BLUE-` branch instead of `main`, for work that builds on a branch that has its own PR. Start the stack's publisher runs bottom first: publish the base branch and open its PR before the next one, because `asanford-kc-publisher` reports `BLOCKED` when `origin/<base>` doesn't exist. Give every stage prompt for a stacked branch the line `base: <BLUE- branch>`: `asanford-kc-dev` (every round, so it creates the branch from `origin/<base>` and rebases onto `origin/<base>`, not `origin/main`) and `asanford-kc-publisher`. Write the base and the words "stacked on" in the PR body file, so the reviewer knows which PR comes first. Neither agent rebases a stacked branch onto `origin/main`.
+A stacked PR targets another `BLUE-` branch instead of `main`, for work that builds on a branch that has its own PR. Start the stack's publisher runs bottom first: publish the base branch and open its PR before the next one, because `asanford-kc-publisher` reports `BLOCKED` when `origin/<base>` doesn't exist. Give every stage prompt for a stacked branch the line `base: <BLUE- branch>`: `asanford-kc-imp` (every attempt, so it creates the branch from `origin/<base>` and rebases onto `origin/<base>`, not `origin/main`) and `asanford-kc-publisher`. Write the base and the words "stacked on" in the PR body file, so the reviewer knows which PR comes first. Neither agent rebases a stacked branch onto `origin/main`.
 
 The PRs are squash-merged. When the base PR merges and its branch is deleted on merge, GitHub retargets the stacked PR to `main` (otherwise the stacked PR keeps pointing at the merged branch), and its diff shows the base branch's commits again. Fixing that needs a `git rebase --onto origin/main <old base tip> <branch>` plus a force-push, which only the user can approve (see the force-push rule in the steering `git.md`). The agents never force-push: report it and ask.
 
@@ -201,20 +202,20 @@ The PRs are squash-merged. When the base PR merges and its branch is deleted on 
 
 `spawn_run` sessions don't keep context, so every stage prompt must include:
 
-- the full plan, or for `asanford-kc-planner` the original request and any answers so far
+- the full plan, or for `asanford-kc-planner` the research question, the repos to read, and any answers that matter to it
 - the ticket key, the one ticket of the run (it is also the ticket of that run's credit row, see "Kiro Credits per Ticket" in asanford-kc-orchestrator.md; a run with no ticket or several adds no row)
 - the repo's absolute path
 - the branch name
-- the latest findings (for `asanford-kc-dev`, the CodeRabbit thread list from `asanford-kc-ci-reviewer`, and in a fix round its own previous "Uncoverable lines" list, or `none`, with the user's approved or rejected decision on each entry)
+- the latest findings (for `asanford-kc-imp`, the CodeRabbit thread list from `asanford-kc-ci-reviewer`, and any rejected "Uncoverable lines" entry that needs a code change; for `asanford-kc-test`, on a later attempt, its own previous "Uncoverable lines" list, or `none`, with the user's approved or rejected decision on each entry)
 - for `asanford-kc-publisher`, the PR body file path. Name the file after the repo and the branch, with each `/` in the branch replaced by `-` (`/tmp/pr-<repo>-<branch>.md`), so two branches of one repo, such as two `BLUE-0` branches, never share a file. Delete any existing file or symlink at that path first (`rm`, never write through it), then write the file from the repo's PR template (`pull_request_template.md` or `.github/PULL_REQUEST_TEMPLATE`, if any), the stage verdicts, the coverage numbers, each approved "Uncoverable lines" entry with its code text and reason and the words "approved by the user", and the mutation check result per the steering `tests.md`, and the ticket key, with PR facts only (see the steering `public-repo.md`). The publisher has no write tool and uses `gh pr create` or `gh pr edit` with that path. The publisher reports `BLOCKED` without a path, so always give one.
-- for `asanford-kc-publisher`, the session line `KiroCrew: chat <session_key>; runs <agent>=<run id>, ...`. Build it from this chat's session key (the chat's entry in `list_sessions`) and the run ids of the stage runs so far (planner, dev, reviewer, security, test). Leave out a run whose id is unknown. The publisher's own run id isn't known before it starts, so it isn't in the line
-- for a stacked branch, in the `asanford-kc-dev` and `asanford-kc-publisher` prompts, the line `base: <BLUE- branch>`, the branch this PR targets instead of `main` (see [Stacked PRs](#stacked-prs)). Leave it out for a PR against `main`
+- for `asanford-kc-publisher`, the session line `KiroCrew: chat <session_key>; runs <agent>=<run id>, ...`. Build it from this chat's session key (the chat's entry in `list_sessions`) and the run ids of the stage runs so far (planner, imp, test, reviewer, security). Leave out a run whose id is unknown. The publisher's own run id isn't known before it starts, so it isn't in the line
+- for a stacked branch, in the `asanford-kc-imp` and `asanford-kc-publisher` prompts, the line `base: <BLUE- branch>`, the branch this PR targets instead of `main` (see [Stacked PRs](#stacked-prs)). Leave it out for a PR against `main`
 - for `asanford-kc-publisher`, the line `jira_comment: skip` when this run is one of several PRs for the same ticket in the batch (see [One Jira Comment per Batch](#one-jira-comment-per-batch)). Leave it out for a lone PR
 - for `asanford-kc-ci-reviewer`, the PR head SHA (the PR's `head.sha` read from GitHub)
 - the PR number, if one exists (`asanford-kc-publisher` also needs whether the PR is a draft, and for each of `asanford-kc-reviewer`, `asanford-kc-security`, and `asanford-kc-test` either its verdict line (`APPROVED`, `SECURITY_PASS`, `TESTS_PASS`) or why it didn't run. For `asanford-kc-security` and `asanford-kc-test`, that is the skip text from the [Security Gate](#security-gate) or the [Test Gate](#test-gate), copied exactly. `asanford-kc-reviewer` and `asanford-kc-security` can also be skipped by the user or by the small-change path in `asanford-kc-orchestrator.md`: say which. Only the Test Gate can skip `asanford-kc-test`. A stage with neither a verdict line nor a skip gets `BLOCKED` from the publisher)
 
-For a CodeRabbit round, `asanford-kc-publisher` also needs the thread table (comment ID, `ADDRESSED` or `DISMISSED`, reason, and the user's approval of each dismissal), the fix commit SHAs, and the PR number. It replies only to the comment IDs in that table.
+For an attempt that handled CodeRabbit threads, `asanford-kc-publisher` also needs the thread table (comment ID, `ADDRESSED` or `DISMISSED`, reason, and the user's approval of each dismissal), the fix commit SHAs, and the PR number. It replies only to the comment IDs in that table.
 
-Give `asanford-kc-reviewer` the original request, the plan, and `asanford-kc-dev`'s mutation check table. Give `asanford-kc-reviewer` the latest full proposed "Uncoverable lines" list (or `none`) from `asanford-kc-dev`'s newest report. It covers the whole branch diff, so the newest one replaces any earlier list. Give `asanford-kc-test`, `asanford-kc-ci-reviewer`, and `asanford-kc-publisher` only the entries of that list the user approved (or `none`), each with its `file:line`, code text, and reason, and say they were approved by the user.
+Give `asanford-kc-reviewer` the original request, the plan, and `asanford-kc-test`'s mutation check table. Give `asanford-kc-reviewer` the latest full proposed "Uncoverable lines" list (or `none`) from `asanford-kc-test`'s newest report. It covers the whole branch diff, so the newest one replaces any earlier list. Give `asanford-kc-ci-reviewer` and `asanford-kc-publisher` only the entries of that list the user approved (or `none`), each with its `file:line`, code text, and reason, and say they were approved by the user.
 
-Split large plans into several `asanford-kc-dev` calls, and check `git log` after each one.
+Split large plans into several `asanford-kc-imp` calls, and check `git log` after each one. Run `asanford-kc-test` once after the last of them.

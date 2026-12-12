@@ -35,7 +35,7 @@
       "url": "https://mcp.opentofu.org/mcp"
     }
   },
-  "name": "asanford-kc-dev",
+  "name": "asanford-kc-imp",
   "model": "auto",
   "description": "Blue Team developer agent that implements code changes",
   "prompt": "Immediately on startup do the following:\n  - Examine the current directory, and invoke skills",
@@ -48,7 +48,7 @@
     "skill://.kiro/skills/**/SKILL.md",
     "skill://~/.kiro/skills/**/SKILL.md",
     "skill://~/.agents/skills/**/SKILL.md",
-    "file://~/.kiro/prompts/asanford-kc-dev.md"
+    "file://~/.kiro/prompts/asanford-kc-imp.md"
   ],
   "tools": [
     "*"

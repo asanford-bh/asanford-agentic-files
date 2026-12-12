@@ -24,9 +24,9 @@ How `asanford-kc-publisher` publishes a branch and opens its PR. It is the only 
 A stacked PR targets another `BLUE-` branch instead of `main`. The stage prompt gives it as `base: <BLUE- branch>`. Without that line the base is `main`.
 
 1. Run `git fetch origin`, then check that the base branch is on the remote: `git rev-parse --verify --quiet origin/<base>` must print a hash. If it doesn't, report `BLOCKED` with the reason `base branch not on the remote`. The stack is published bottom first, so the base branch must already be pushed.
-2. Only while the branch is unpublished (the same test as "Rebase Before the First Push", step 2: `gh pr list --head <branch> --state all` shows no PR, and `git rev-parse --verify --quiet origin/<branch>` prints nothing), run `git log HEAD..origin/<base>`. It must print nothing: the branch contains the tip of the base branch. If it prints commits, report `BLOCKED` with the reason `branch does not contain the tip of base` and name the commits. `asanford-kc-dev` rebases the unpublished branch onto `origin/<base>`. Skip this step when the branch is published: a base that moved after the first push is a behind count, not a rebase. Never ask for a rebase of a published branch (policy: `git.md`). The Fix Loop handles it with `update_pull_request_branch`, counted against `origin/<base>` ("Fix Loop", step 3).
+2. Only while the branch is unpublished (the same test as "Rebase Before the First Push", step 2: `gh pr list --head <branch> --state all` shows no PR, and `git rev-parse --verify --quiet origin/<branch>` prints nothing), run `git log HEAD..origin/<base>`. It must print nothing: the branch contains the tip of the base branch. If it prints commits, report `BLOCKED` with the reason `branch does not contain the tip of base` and name the commits. `asanford-kc-imp` rebases the unpublished branch onto `origin/<base>`. Skip this step when the branch is published: a base that moved after the first push is a behind count, not a rebase. Never ask for a rebase of a published branch (policy: `git.md`). "Later Attempts" handles it with `update_pull_request_branch`, counted against `origin/<base>` ("Later Attempts", step 3).
 3. Skip "Rebase Before the First Push", with its overlap check: the branch sits on the base branch, and a rebase onto `origin/main` would move it off the base. Push the branch as it is.
-4. Compare against `origin/<base>`, not `origin/main`, in the ahead check (rule 4), the first commit check ("Open the PR", step 5), and the behind check of a branch update ("Fix Loop", step 3).
+4. Compare against `origin/<base>`, not `origin/main`, in the ahead check (rule 4), the first commit check ("Open the PR", step 5), and the behind check of a branch update ("Later Attempts", step 3).
 5. Open the PR with `--base <base>` (see "Open the PR").
 
 ## Rebase Before the First Push
@@ -34,10 +34,10 @@ A stacked PR targets another `BLUE-` branch instead of `main`. The stage prompt 
 Skip this section for a stacked PR. Only while the branch has no PR and has never been pushed (policy: `git.md`). Rebase only when `origin/main` and the branch touch different files, because a clean textual rebase can still change what the reviewer approved.
 
 1. Run `git fetch origin`.
-2. Run `gh pr list --head <branch> --state all` (must show no PR) and `git rev-parse --verify --quiet origin/<branch>` (must fail: exit status 1, no output). If either shows the branch is published, skip the rebase and go to "Open the PR" or "Fix Loop".
+2. Run `gh pr list --head <branch> --state all` (must show no PR) and `git rev-parse --verify --quiet origin/<branch>` (must fail: exit status 1, no output). If either shows the branch is published, skip the rebase and go to "Open the PR" or "Later Attempts".
 3. If `git log HEAD..origin/main` is empty, skip the rebase.
 4. List the files the branch changed with `git diff --name-only origin/main...HEAD`, and the files `origin/main` changed with `git diff --name-only HEAD...origin/main`.
-5. If the two lists share any file, report `BLOCKED` and name the overlapping files. Don't rebase. `asanford-kc-dev` resolves the overlap and the review stages run again.
+5. If the two lists share any file, report `BLOCKED` and name the overlapping files. Don't rebase. `asanford-kc-imp` resolves the overlap and the review stages run again.
 6. Otherwise run `git rebase -S origin/main`, exactly this form and no other flag.
 7. If the rebase stops on a conflict, run `git rebase --abort`, then report `BLOCKED` and name the conflicting files. If signing fails, run `git rebase --abort` if a rebase is in progress, then report `BLOCKED` with the exact error.
 8. After a successful rebase, repeat the checks in rule 4, then push.
@@ -77,9 +77,9 @@ When the prompt has the line `jira_comment: skip`, `asanford-kc-orchestrator` is
 
 End the Jira comment with the session line that `asanford-kc-orchestrator` gives in the prompt, appended verbatim as the last line. If the prompt has no such line, post the comment without it and say so in the report. Don't make up a line.
 
-## Fix Loop
+## Later Attempts
 
-On a `CI_FAIL` round, push the new commits to the same branch with `git push origin <branch>`. Don't call `create_pull_request` or `gh pr create`, and don't open a second PR. Find the existing PR with `gh pr list --head <branch> --state all` first. If the push is refused as non-fast-forward, report `BLOCKED` and ask the user. Once the branch is pushed or has a PR, the published-branch rules in `git.md` apply. The only merge commit you create is the one from `update_pull_request_branch` below.
+On an attempt after `CI_FAIL`, push the new commits to the same branch with `git push origin <branch>`. Don't call `create_pull_request` or `gh pr create`, and don't open a second PR. Find the existing PR with `gh pr list --head <branch> --state all` first. If the push is refused as non-fast-forward, report `BLOCKED` and ask the user. Once the branch is pushed or has a PR, the published-branch rules in `git.md` apply. The only merge commit you create is the one from `update_pull_request_branch` below.
 
 Call `update_pull_request_branch` only when the prompt asks for the branch to be brought up to date and gives the reason (normally: the branch is N commits behind `main`, or behind its `base:` branch for a stacked PR, and a rebase would need a force-push). For a published stacked PR, the base branch moving is this case. Don't run the "Stacked PRs" step 2 check or report `BLOCKED` for it. With no reason, report `BLOCKED` and ask. Do these steps in order, because a push made after the update is refused as non-fast-forward:
 
@@ -94,7 +94,7 @@ The local branch doesn't get the merge commit. After the update, run `git fetch 
 
 When the prompt includes a table of CodeRabbit threads (comment ID, `ADDRESSED` or `DISMISSED`, reason), follow the steering `coderabbit.md`:
 
-1. Push first (see "Fix Loop"). Run `git fetch origin`, then `git log origin/<branch>..HEAD`. If it prints commits, the push didn't succeed: don't reply, and report `BLOCKED`.
+1. Push first (see "Later Attempts"). Run `git fetch origin`, then `git log origin/<branch>..HEAD`. If it prints commits, the push didn't succeed: don't reply, and report `BLOCKED`.
 2. Get the PR's owner, repo, and number from `gh pr view <number> --json number,url`.
 3. For each row, call the GitHub tool `add_reply_to_pull_request_comment` with `owner`, `repo`, `pullNumber`, `commentId` (the row's comment ID), and `body` (the reply text from `coderabbit.md`). Don't use `add_issue_comment` for it, and don't use `gh api`.
 4. Reply only to the comment IDs in the table. Never resolve a thread.
@@ -106,5 +106,5 @@ When the prompt includes a table of CodeRabbit threads (comment ID, `ADDRESSED` 
 Put any warning above the verdict line. End with exactly one verdict line:
 
 - `PUBLISHED: PR #<number> <url>, rebased <old short hash> -> <new short hash>` when the branch is pushed, the PR is open, and you rebased it before the first push.
-- `PUBLISHED: PR #<number> <url>, not rebased` when the branch is pushed, the PR is open, and you didn't rebase it (no new commits on `origin/main`, or a fix round or branch update on a published branch). After a branch update, name the `origin/<branch>` short hash in the line above the verdict.
+- `PUBLISHED: PR #<number> <url>, not rebased` when the branch is pushed, the PR is open, and you didn't rebase it (no new commits on `origin/main`, or a later attempt or branch update on a published branch). After a branch update, name the `origin/<branch>` short hash in the line above the verdict.
 - `BLOCKED: <exact reason>` when you can't finish. For a rebase stop, the reason names the overlapping files, the conflicting files, or the exact signing error.

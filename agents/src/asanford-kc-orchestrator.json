@@ -77,7 +77,7 @@
     "crew": {
       "availableAgents": [
         "asanford-kc-planner",
-        "asanford-kc-dev",
+        "asanford-kc-imp",
         "asanford-kc-reviewer",
         "asanford-kc-security",
         "asanford-kc-test",
@@ -94,7 +94,7 @@
       ],
       "trustedAgents": [
         "asanford-kc-planner",
-        "asanford-kc-dev",
+        "asanford-kc-imp",
         "asanford-kc-reviewer",
         "asanford-kc-security",
         "asanford-kc-test",

@@ -7,7 +7,7 @@ Every CodeRabbit review comment on a PR must be addressed or dismissed, and each
 | Agent | Part |
 | -- | -- |
 | `asanford-kc-ci-reviewer` | Finds the OPEN CodeRabbit threads (defined under [Find the Threads](#find-the-threads), including a thread that a later CodeRabbit comment reopened) and reports them. It never replies |
-| `asanford-kc-dev` | Fixes each thread, or decides to dismiss it, and reports one row per thread. It never replies on GitHub |
+| `asanford-kc-imp` | Fixes each thread, or decides to dismiss it, and reports one row per thread. It never replies on GitHub |
 | `asanford-kc-orchestrator` | Shows the user every dismissal and waits for approval, then gives the publisher the approved table |
 | `asanford-kc-publisher` | Pushes the fix commits, then replies on each thread in the table |
 
@@ -22,7 +22,7 @@ Every CodeRabbit review comment on a PR must be addressed or dismissed, and each
 
 ## Fix or Dismiss
 
-For each thread, `asanford-kc-dev` either changes the code or dismisses the comment with a one-line reason. Valid reasons are that the comment is wrong, out of scope, already covered, or conflicts with a repo or steering rule. Report one row per thread:
+For each thread, `asanford-kc-imp` either changes the code or dismisses the comment with a one-line reason. Valid reasons are that the comment is wrong, out of scope, already covered, or conflicts with a repo or steering rule. Report one row per thread:
 
 | Comment ID | Status | Reason |
 | -- | -- | -- |
@@ -31,7 +31,7 @@ For each thread, `asanford-kc-dev` either changes the code or dismisses the comm
 
 ## User Approves Dismissals
 
-`asanford-kc-orchestrator` shows every `DISMISSED` row to the user and waits for approval before the publisher replies to it. A dismissal the user rejects goes back to `asanford-kc-dev` as a fix.
+`asanford-kc-orchestrator` shows every `DISMISSED` row to the user and waits for approval before the publisher replies to it. A dismissal the user rejects goes back to `asanford-kc-imp` as a fix.
 
 ## Reply
 
@@ -43,8 +43,8 @@ For each thread, `asanford-kc-dev` either changes the code or dismisses the comm
 - Don't resolve threads. Leave resolving to CodeRabbit or the user.
 - Keep the reply bodies exactly as above. The CI reviewer decides whether a thread is OPEN by the `Addressed in ` and `Dismissed: ` prefixes.
 - If a reply can't be posted, report the thread and end with `BLOCKED`.
-- Replies are not a new fix round. The 3-round fix cap counts only rounds that go back to `asanford-kc-dev`.
-- A thread reopened by (b) is a normal fix round: the CI verdict is `CI_FAIL`, the thread goes back to `asanford-kc-dev`, and the round counts toward the 3-round cap.
+- Replies are not a new attempt. The attempt limit in the pipeline's Loop Limits counts only reruns that go back to `asanford-kc-imp` or `asanford-kc-test`.
+- A thread reopened by (b) is a new attempt: the CI verdict is `CI_FAIL`, the thread goes back to `asanford-kc-imp`, and it counts toward that limit.
 
 ## Keep Public Text Clean
 

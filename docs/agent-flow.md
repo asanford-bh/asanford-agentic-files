@@ -10,7 +10,7 @@ Only `asanford-kc-orchestrator` starts other agents, with `spawn_run`. Stage age
 flowchart LR
     User([User]) <--> KC[asanford-kc-orchestrator]
     KC --> Planner[asanford-kc-planner]
-    KC --> Dev[asanford-kc-dev]
+    KC --> Dev[asanford-kc-imp]
     KC --> Reviewer[asanford-kc-reviewer]
     KC --> Security[asanford-kc-security]
     KC --> Test[asanford-kc-test]
@@ -28,11 +28,11 @@ flowchart LR
 
 | Agent | Job | Writes? |
 | -- | -- | -- |
-| `asanford-kc-planner` | Questions and the plan | No |
-| `asanford-kc-dev` | Implement, run pre-commit, commit, fix or dismiss CodeRabbit threads | Yes, never pushes or replies |
+| `asanford-kc-planner` | Optional read-only research for the plan | No |
+| `asanford-kc-imp` | Implement, run pre-commit, commit, fix or dismiss CodeRabbit threads | Yes, never pushes or replies |
 | `asanford-kc-reviewer` | Check the diff against the request | No |
 | `asanford-kc-security` | Security review with scanners | No |
-| `asanford-kc-test` | Run tests and coverage | No |
+| `asanford-kc-test` | Write and commit tests, run tests and coverage, mutation check, propose uncoverable lines | Test files and test commits only, never pushes |
 | `asanford-kc-publisher` | Push, open the PR, Jira post-PR steps (the comment only for a lone PR; for several PRs on one ticket `asanford-kc-orchestrator` posts one batch comment), reply on CodeRabbit threads | Pushes only |
 | `asanford-kc-ci-reviewer` | Read GitHub, Jenkins, and Codecov results, list open CodeRabbit threads | No |
 | `asanford-kc-flaky-triage` | Weekly flaky test report and ticket drafts, one ticket per application. Started by `asanford-kc-orchestrator` on the weekly cron or on request | No |
@@ -51,18 +51,18 @@ The happy path, with no loops. The next four sections zoom in on one part each.
 ```mermaid
 flowchart LR
     A[Plan] --> B[Build]
-    B --> C[Review]
-    C --> D[Test]
-    D --> E[Publish]
+    B --> D[Test]
+    D --> C[Review]
+    C --> E[Publish]
     E --> F[CI check]
 ```
 
 | Part | Stage | Agent |
 | -- | -- | -- |
-| Plan | 1-2 | `asanford-kc-planner`, then `asanford-kc-orchestrator` asks the user |
-| Build | 3 | `asanford-kc-dev` |
-| Review | 4 | `asanford-kc-reviewer` and `asanford-kc-security` |
-| Test | 5 | `asanford-kc-test` |
+| Plan | 1-2 | `asanford-kc-orchestrator` plans with the user, and may run `asanford-kc-planner` for research |
+| Build | 3 | `asanford-kc-imp` |
+| Test | 4 | `asanford-kc-test` |
+| Review | 5 | `asanford-kc-reviewer` and `asanford-kc-security` |
 | Publish | 6 | `asanford-kc-publisher` |
 | CI check | 7 | `asanford-kc-ci-reviewer` |
 
@@ -70,58 +70,60 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Start([Request]) --> Planner[asanford-kc-planner]
-    Planner -- QUESTIONS --> Ask[asanford-kc-orchestrator asks the user]
-    Ask -- answers --> Planner
-    Planner -- PLAN_READY --> Approve{User approves?}
+    Start([Request]) --> Ask[asanford-kc-orchestrator asks the user and drafts the plan]
+    Ask -- large investigation --> Planner[asanford-kc-planner]
+    Planner -- RESEARCH_DONE --> Ask
+    Ask --> Approve{User approves?}
     Approve -- no, changes --> Ask
     Approve -- yes --> Dev([Go to Build])
 ```
 
-## 4. Build and review (stages 3-4)
+## 4. Build, test, and review (stages 3-5)
 
 ```mermaid
 flowchart TD
-    Dev[asanford-kc-dev] -- IMPLEMENTED --> Gate{App or infra<br/>files changed?}
+    Dev[asanford-kc-imp] -- IMPLEMENTED --> TGate{Repo has tests?}
     Dev -- BLOCKED --> Ask([Ask the user])
+    TGate -- yes --> Test[asanford-kc-test<br/>writes, commits, and runs tests]
+    TGate -- no --> Gate
+    Test -- TESTS_PASS --> Gate{App or infra<br/>files changed?}
+    Test -- "TESTS_FAIL: code is wrong" --> Dev
     Gate -- yes --> Both[reviewer + security<br/>run in parallel]
     Gate -- no --> Rev[reviewer only]
     Both --> Lines{New or changed<br/>Uncoverable lines?}
     Rev --> Lines
-    Lines -- no --> Ok([Go to Test])
+    Lines -- no --> Ok([Go to Publish])
     Lines -- yes --> UserOk{User approves<br/>each entry?}
     UserOk -- yes --> Ok
-    UserOk -- "rejected entry" --> Dev
+    UserOk -- "rejected entry" --> Test
     UserOk -- "user unreachable" --> Stop([Stop and report the proposed entries])
 ```
 
-A `NEEDS_CHANGES` or `SECURITY_FINDINGS` verdict sends the work back to `asanford-kc-dev` (see [Fix loops](#7-fix-loops)).
+A `NEEDS_CHANGES` finding tagged `code`, or a `SECURITY_FINDINGS` verdict, sends the work back to `asanford-kc-imp` and then `asanford-kc-test`. A finding tagged only `tests` goes back to `asanford-kc-test` (see [Attempts](#7-attempts)).
 
-`asanford-kc-dev` runs the mutation check on the tests it added or changed and reports a mutation check table (see the steering `tests.md`). `asanford-kc-orchestrator` passes the table to `asanford-kc-reviewer`, which checks it against the steering instead of rerunning it.
+`asanford-kc-imp` writes no tests. `asanford-kc-test` writes and commits them, runs the suite and coverage, runs the mutation check on the tests it added or changed, and reports a mutation check table (see the steering `tests.md`). `asanford-kc-orchestrator` passes the table to `asanford-kc-reviewer`, which checks it against the steering instead of rerunning it.
 
-`asanford-kc-dev` also proposes an "Uncoverable lines" list for the whole branch diff. A proposed line blocks until the user approves it:
+`asanford-kc-test` also proposes an "Uncoverable lines" list for the whole branch diff. A proposed line blocks the PR until the user approves it:
 
 - Each entry is `file:line`, the line's code text, and the reason. `asanford-kc-reviewer` only advises. It flags a weak reason, a code text that isn't that line, a line that a Test Quality test could cover, or a list that covers much of the diff, under a `For the user` heading, and those flags alone don't make its verdict `NEEDS_CHANGES`.
-- After stage 4, `asanford-kc-orchestrator` shows the user each new or changed entry with the reviewer's flags, and waits for approval of each one, like the CodeRabbit dismissals in [CodeRabbit loop](#7a-coderabbit-loop). Approval attaches to the file, the code text, and the reason. An entry the user approved earlier stays approved while those three are unchanged. A change to only the line number is not a change: the orchestrator keeps the approval, uses the new number, and tells the user.
-- A rejected entry goes back to `asanford-kc-dev` as a fix round, with the user's decisions. `asanford-kc-dev` writes a test that checks the behavior, or changes the code. `asanford-kc-dev` and `asanford-kc-reviewer` get the full proposed list.
-- `asanford-kc-test` doesn't start while an entry is unapproved. `asanford-kc-test`, `asanford-kc-ci-reviewer`, and `asanford-kc-publisher` get only the approved list. `asanford-kc-test` and `asanford-kc-ci-reviewer` find each approved line by its file and code text (the number is only a hint) and leave only those lines out of their coverage comparison. An entry whose code text no longer exists in that file is reported as stale and exempts nothing. A coverage check that fails only because of the matched lines doesn't fail either verdict. The PR description lists each approved entry with its code text and reason.
+- After stage 5, `asanford-kc-orchestrator` shows the user each new or changed entry with the reviewer's flags, and waits for approval of each one, like the CodeRabbit dismissals in [CodeRabbit loop](#7a-coderabbit-loop). Approval attaches to the file, the code text, and the reason. An entry the user approved earlier stays approved while those three are unchanged. A change to only the line number is not a change: the orchestrator keeps the approval, uses the new number, and tells the user.
+- A rejected entry goes back to `asanford-kc-test` as a new attempt, with the user's decisions, and it writes a test that checks the behavior. When only a code change can make the line coverable, the entry goes to `asanford-kc-imp` first.
+- `asanford-kc-publisher` doesn't start while an entry is unapproved. `asanford-kc-ci-reviewer` and `asanford-kc-publisher` get only the approved list. `asanford-kc-ci-reviewer` finds each approved line by its file and code text (the number is only a hint) and leaves only those lines out of its coverage comparison. An entry whose code text no longer exists in that file is reported as stale and exempts nothing. The PR description lists each approved entry with its code text and reason.
 - When the user can't be reached (a cron or another unattended run), the pipeline stops at the approval and reports. Nothing approves for the user.
 
 The rules are unverified until the first pipeline run.
 
-## 5. Test and publish (stages 5-6)
+## 5. Publish (stage 6)
 
 ```mermaid
 flowchart TD
-    Gate{Repo has tests?} -- yes --> Test[asanford-kc-test]
-    Gate -- no --> Pub
-    Test -- TESTS_PASS --> Pub[asanford-kc-publisher<br/>rebase if no overlap,<br/>push, open PR]
+    Pub[asanford-kc-publisher<br/>rebase if no overlap,<br/>push, open PR]
     Pub -- PUBLISHED --> Next{Draft PR?}
     Next -- no --> CI([Go to CI check])
     Next -- yes --> Done([Done])
 ```
 
-On a CodeRabbit round, the publisher pushes first and then replies on each thread (see [CodeRabbit loop](#7a-coderabbit-loop)).
+On an attempt that handled CodeRabbit threads, the publisher pushes first and then replies on each thread (see [CodeRabbit loop](#7a-coderabbit-loop)).
 
 ## 6. CI check (stage 7)
 
@@ -141,48 +143,48 @@ flowchart TD
     Wake --> Guard{"Any stage run in progress?"}
     Guard -- yes --> News([Report the message, start nothing])
     Guard -- no --> CI
-    CI -- "CI_FAIL (also for an open CodeRabbit thread)" --> Dev(["cron_remove a job left on this head. Back to asanford-kc-dev"])
+    CI -- "CI_FAIL (also for an open CodeRabbit thread)" --> Dev(["cron_remove a job left on this head. Back to asanford-kc-imp"])
 ```
 
 On `CI_PENDING`, `asanford-kc-orchestrator` first reports to the user, then calls `cron_list` (see [CI Watch](../agents/prompts/asanford-kc-pipeline.md#ci-watch)). A job for this head is kept. A job for another head is removed with `cron_remove`. If this head already had a job that ended in this chat, or this PR already had 6 jobs in this chat, it adds none: the `CI_PENDING` report stands and it stops. Otherwise it adds one `ci-watch` job for this head with `cron_add`. If the `kirocrew-cron` tools are missing or refused, it reports and stops.
 
-The job is a no-LLM script (`crons/ci_watch.py`, installed by `install.sh`). Every 5 minutes it reads the PR and its checks with `gh` and stays silent while checks are pending, so a check costs no model turn. It ends itself with one message to the chat that created it, holding counts only and no check names, on every exit path: all checks finished (never sooner than 4 minutes after arming), the head moved, the PR closed or merged, no check in 30 minutes, 2 hours, or bad arguments. That message wakes `asanford-kc-orchestrator`, which runs `asanford-kc-ci-reviewer` on the PR's current `head.sha`, read from GitHub, with the latest approved "Uncoverable lines" list as it is, and acts on the verdict. The head may hold line numbers that `asanford-kc-dev` never saw, so the list isn't re-mapped: the reviewer matches each approved entry by file and code text. A pending `policy-bot` status is an approval gate and doesn't hold the job. While a fix round, a review, a test run, a publisher run, or a `asanford-kc-ci-reviewer` run is in progress, a wake only reports its message to the user and starts nothing else. That prevents a second `asanford-kc-ci-reviewer` run, which could return a second `CI_FAIL`, start a second `asanford-kc-dev` run on the same branch, and count two fix rounds. A wake is not a fix round. Each head gets its own job, so a fix push or a branch update gets a new job on the next `CI_PENDING`, and the jobs are bounded by the fix rounds and branch updates. Before a final stop (`CI_PASS` with no push or update following, the fix cap, a `BLOCKED`, or the user says stop), `asanford-kc-orchestrator` removes the PR's job. The message starts a turn only in a dashboard chat whose tab is open. Otherwise it arrives as a notification and the pipeline waits for the user. The behind-count check and any second branch update wait until stage 7 gives a verdict other than `CI_PENDING`, or the job has ended.
+The job is a no-LLM script (`crons/ci_watch.py`, installed by `install.sh`). Every 5 minutes it reads the PR and its checks with `gh` and stays silent while checks are pending, so a check costs no model turn. It ends itself with one message to the chat that created it, holding counts only and no check names, on every exit path: all checks finished (never sooner than 4 minutes after arming), the head moved, the PR closed or merged, no check in 30 minutes, 2 hours, or bad arguments. That message wakes `asanford-kc-orchestrator`, which runs `asanford-kc-ci-reviewer` on the PR's current `head.sha`, read from GitHub, with the latest approved "Uncoverable lines" list as it is, and acts on the verdict. The head may hold line numbers that `asanford-kc-imp` never saw, so the list isn't re-mapped: the reviewer matches each approved entry by file and code text. A pending `policy-bot` status is an approval gate and doesn't hold the job. While an attempt, a review, a test run, a publisher run, or a `asanford-kc-ci-reviewer` run is in progress, a wake only reports its message to the user and starts nothing else. That prevents a second `asanford-kc-ci-reviewer` run, which could return a second `CI_FAIL`, start a second `asanford-kc-imp` run on the same branch, and count two attempts. A wake is not an attempt. Each head gets its own job, so a fix push or a branch update gets a new job on the next `CI_PENDING`, and the jobs are bounded by the attempts and branch updates. Before a final stop (`CI_PASS` with no push or update following, the attempt limit, a `BLOCKED`, or the user says stop), `asanford-kc-orchestrator` removes the PR's job. The message starts a turn only in a dashboard chat whose tab is open. Otherwise it arrives as a notification and the pipeline waits for the user. The behind-count check and any second branch update wait until stage 7 gives a verdict other than `CI_PENDING`, or the job has ended.
 
 An OPEN CodeRabbit review thread gives `CI_FAIL` even when every check is green. What makes a thread OPEN, including one reopened by (b), is in [steering/coderabbit.md](../steering/coderabbit.md#find-the-threads) (see also [CodeRabbit loop](#7a-coderabbit-loop)).
 
-## 7. Fix loops
+## 7. Attempts
 
-Almost every problem goes back to `asanford-kc-dev`. Each fix reruns the security gate and the test gate. The limits are in [Loop Limits](../agents/prompts/asanford-kc-pipeline.md#loop-limits).
+Code problems go back to `asanford-kc-imp`, then `asanford-kc-test`. Test-only problems go back to `asanford-kc-test`. Each fix reruns the security gate and the test gate. The limits are in [Loop Limits](../agents/prompts/asanford-kc-pipeline.md#loop-limits).
 
 | Stage | Verdict | Goes to |
 | -- | -- | -- |
-| `asanford-kc-reviewer` | `NEEDS_CHANGES` | `asanford-kc-dev` |
-| `asanford-kc-security` | `SECURITY_FINDINGS` | `asanford-kc-dev` |
-| `asanford-kc-test` | `TESTS_FAIL` | `asanford-kc-dev` |
-| `asanford-kc-orchestrator` | The user rejects an "Uncoverable lines" entry | `asanford-kc-dev` |
-| `asanford-kc-publisher` | `BLOCKED`: file overlap, conflict, or signing error | `asanford-kc-dev` (signing error: ask the user) |
+| `asanford-kc-reviewer` | `NEEDS_CHANGES` | `asanford-kc-imp` for findings tagged `code`, `asanford-kc-test` for findings tagged only `tests` |
+| `asanford-kc-security` | `SECURITY_FINDINGS` | `asanford-kc-imp` |
+| `asanford-kc-test` | `TESTS_FAIL` | `asanford-kc-imp` when a test shows the code is wrong, `asanford-kc-test` for its own test problems, the user for a refused command or a service that's down |
+| `asanford-kc-orchestrator` | The user rejects an "Uncoverable lines" entry | `asanford-kc-test` (or `asanford-kc-imp` when only a code change can cover it) |
+| `asanford-kc-publisher` | `BLOCKED`: file overlap, conflict, or signing error | `asanford-kc-imp` (signing error: ask the user) |
 | `asanford-kc-publisher` | `BLOCKED`: anything else | Ask the user |
-| `asanford-kc-dev` | `BLOCKED` | Ask the user |
-| `asanford-kc-ci-reviewer` | `CI_FAIL` (also for an open CodeRabbit thread) | `asanford-kc-dev` (a `ci-watch` job left on this head is removed first) |
+| `asanford-kc-imp` | `BLOCKED` | Ask the user |
+| `asanford-kc-ci-reviewer` | `CI_FAIL` (also for an open CodeRabbit thread) | `asanford-kc-imp` (a `ci-watch` job left on this head is removed first) |
 | `asanford-kc-ci-reviewer` | `CI_PENDING` | Report, then add a `ci-watch` cron job for this head (one per head, at most 6 per PR in this chat). A head with a job, or whose job ended, gets no new one |
 
-On an unpublished branch, `asanford-kc-dev` may rebase or amend. On a published branch it adds new commits.
+On an unpublished branch, `asanford-kc-imp` may rebase or amend. On a published branch it adds new commits.
 
 ```mermaid
 flowchart LR
-    Finding[Finding or failure] --> Dev[asanford-kc-dev fixes]
+    Finding[Finding or failure] --> Dev[asanford-kc-imp or asanford-kc-test fixes]
     Dev --> Gates[Security and test gates rerun]
-    Gates --> Stages[Review, test, publish again<br/>user approves CodeRabbit dismissals<br/>and Uncoverable lines first]
+    Gates --> Stages[Test, review, publish again<br/>user approves CodeRabbit dismissals<br/>and Uncoverable lines first]
     Stages -- loop limit, still open --> Ask([Ask the user])
 ```
 
 ## 7a. CodeRabbit loop
 
-Every CodeRabbit review thread is addressed or dismissed, and gets a reply on its own thread. Replies don't count toward the fix loop limit in [Loop Limits](../agents/prompts/asanford-kc-pipeline.md#loop-limits). The publisher never resolves a thread. The CI reviewer treats a thread as OPEN until it has an `Addressed in ` or `Dismissed: ` reply, so a replied thread doesn't fail the next run unless CodeRabbit asks for a further change after the reply (b). A CodeRabbit acknowledgement or a recorded learning doesn't count as a further ask. A thread reopened by (b) is a normal fix round and counts toward the cap.
+Every CodeRabbit review thread is addressed or dismissed, and gets a reply on its own thread. Replies don't count toward the attempt limit in [Loop Limits](../agents/prompts/asanford-kc-pipeline.md#loop-limits). The publisher never resolves a thread. The CI reviewer treats a thread as OPEN until it has an `Addressed in ` or `Dismissed: ` reply, so a replied thread doesn't fail the next run unless CodeRabbit asks for a further change after the reply (b). A CodeRabbit acknowledgement or a recorded learning doesn't count as a further ask. A thread reopened by (b) is a new attempt and counts toward the attempt limit.
 
 ```mermaid
 flowchart TD
-    CI[asanford-kc-ci-reviewer<br/>lists open CodeRabbit threads] -- CI_FAIL --> Dev[asanford-kc-dev<br/>fix or dismiss each thread,<br/>ADDRESSED/DISMISSED table]
+    CI[asanford-kc-ci-reviewer<br/>lists open CodeRabbit threads] -- CI_FAIL --> Dev[asanford-kc-imp<br/>fix or dismiss each thread,<br/>ADDRESSED/DISMISSED table]
     Dev --> Gates[Review and test gates]
     Gates --> User{User approves<br/>dismissals?}
     User -- no --> Dev
@@ -196,22 +198,22 @@ For a small, clear change that the user agrees to, `asanford-kc-orchestrator` sk
 
 ```mermaid
 flowchart LR
-    Dev[asanford-kc-dev] --> Gate{Repo has tests?}
+    Dev[asanford-kc-imp] --> Gate{Repo has tests?}
     Gate -- yes --> Test[asanford-kc-test]
     Gate -- no --> Pub[asanford-kc-publisher]
     Test --> Pub
     Pub --> CI[asanford-kc-ci-reviewer<br/>full PR only, lists open CodeRabbit threads]
 ```
 
-This path has no reviewer, so `asanford-kc-orchestrator` checks `asanford-kc-dev`'s report itself. When tests changed and the report has no mutation check table, it stops before `asanford-kc-publisher` and sends the work back to `asanford-kc-dev`. When the report's "Uncoverable lines" list is not `none`, it runs `asanford-kc-reviewer` so it can flag weak reasons, then waits for the user's approval of each entry before `asanford-kc-test`. `asanford-kc-publisher` returns `BLOCKED` for a list that isn't approved by the user.
+This path has no reviewer, so `asanford-kc-orchestrator` checks `asanford-kc-test`'s report itself. When tests changed and the report has no mutation check table, it stops before `asanford-kc-publisher` and sends the work back to `asanford-kc-test`. When the report's "Uncoverable lines" list is not `none`, it runs `asanford-kc-reviewer` so it can flag weak reasons, then waits for the user's approval of each entry before `asanford-kc-publisher`. `asanford-kc-publisher` returns `BLOCKED` for a list that isn't approved by the user.
 
 ## 9. Gates
 
 The gate rules are in [Security Gate](../agents/prompts/asanford-kc-pipeline.md#security-gate) and [Test Gate](../agents/prompts/asanford-kc-pipeline.md#test-gate) in the pipeline file.
 
-## 10. Effort per stage
+## 10. Model per stage
 
-The `reasoning_effort` per stage is in [Effort](../agents/prompts/asanford-kc-pipeline.md#effort) in the pipeline file.
+Each stage uses its agent's own model (`auto`, or `claude-opus-5.5` for the reviewer and security). Attempt 3 runs the agent doing the work on `claude-opus-5.5`, as [Attempts](../agents/prompts/asanford-kc-pipeline.md#attempts) says.
 
 ## 11. Weekly flaky test report
 
@@ -380,7 +382,7 @@ flowchart TD
     Rep -- yes --> Repeat[Reply Repeat of thread link, stop:<br/>no Jira read or write]
     Rep -- no --> Cap{per_hour rows in the last 60 minutes?<br/>Verdict known, new, regression-of, or failed}
     Cap -- yes --> Limited[Reply *Not investigated*: hourly limit, stop]
-    Cap -- no --> Inv[asanford-kc-sre-investigator<br/>max_turns = max_tool_calls, default 150, reasoning_effort high]
+    Cap -- no --> Inv[asanford-kc-sre-investigator<br/>max_turns = max_tool_calls, default 150]
     Inv -- ALERT_INVESTIGATION_FAILED, a failed spawn_run, or a discarded report --> Failed[Add ONE Alerts row, verdict failed,<br/>reply Investigation failed and tag the owner,<br/>the next fire is investigated again, stop]
     Inv -- ALERT_INVESTIGATION_READY --> Row[Add ONE Alerts row: ts, rule uid, instance, env,<br/>state firing, thread, the report's verdict]
     Row --> Checks[Report checks: strip secrets, hosts, PHI,<br/>Slack IDs, and raw log lines]
