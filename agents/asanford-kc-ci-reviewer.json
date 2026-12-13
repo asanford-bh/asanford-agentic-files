@@ -41,6 +41,19 @@
         "JENKINS_USERNAME": "secret://JENKINS_QA_USERNAME",
         "JENKINS_PASSWORD": "secret://JENKINS_QA_PASSWORD"
       }
+    },
+    "codecov": {
+      "disabled": false,
+      "command": "npx",
+      "timeout": 120000,
+      "args": [
+        "-y",
+        "@egulatee/mcp-codecov"
+      ],
+      "env": {
+        "CODECOV_BASE_URL": "https://codecov.io",
+        "CODECOV_TOKEN": "secret://CODECOV_API_TOKEN"
+      }
     }
   },
   "name": "asanford-kc-ci-reviewer",
@@ -76,7 +89,8 @@
     "@github/actions_list",
     "@github/get_job_logs",
     "@jenkins",
-    "@jenkins-qa"
+    "@jenkins-qa",
+    "@codecov"
   ],
   "allowedTools": [
     "read",
@@ -96,7 +110,8 @@
     "@github/actions_list",
     "@github/get_job_logs",
     "@jenkins",
-    "@jenkins-qa"
+    "@jenkins-qa",
+    "@codecov"
   ],
   "toolsSettings": {
     "write": {
@@ -126,7 +141,8 @@
           "github/actions_list",
           "github/get_job_logs",
           "jenkins/*",
-          "jenkins-qa/*"
+          "jenkins-qa/*",
+          "codecov/*"
         ],
         "effect": "allow"
       },
