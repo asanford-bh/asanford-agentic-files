@@ -8,7 +8,8 @@
 ## Kubeconfig
 
 - Bare `kubectl` reads `~/.kube/config`, which doesn't exist here, so it shows no contexts and looks like an auth failure. It is not one.
-- Always set `KUBECONFIG=$HOME/.kube/config-eks` on the command: `KUBECONFIG=$HOME/.kube/config-eks kubectl --context <context> ...`. The same applies to `helm` and `flux`.
+- Always start the command with the literal prefix `KUBECONFIG=/Users/asanford/.kube/config-eks `: `KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context <context> ...`. The same applies to `helm` and `flux`.
+- Write the path out. The read-only agents' shell rules allow only this exact prefix and refuse `$HOME`, any other `KUBECONFIG=` value, and `--kubeconfig`.
 - Never read the kubeconfig file itself. Run the command and read its output.
 - Don't ask the user to run a `kubectl` command until you have run it with `KUBECONFIG` set and it failed. Quote the exact error when you do ask.
 
