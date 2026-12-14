@@ -10,7 +10,7 @@
       "timeout": 120000,
       "args": [
         "-y",
-        "mcp-remote",
+        "mcp-remote@0.18.3",
         "https://mcp.atlassian.com/v2/mcp",
         "--transport",
         "http-only",
