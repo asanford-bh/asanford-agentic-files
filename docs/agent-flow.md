@@ -1,48 +1,48 @@
 # Agent flow
 
-How `asanford-kc-orchestrator` runs planned work, in small charts. Source of truth: `agents/prompts/asanford-kc-pipeline.md`. Update this page when that file changes.
+How `orchestrator` runs planned work, in small charts. Source of truth: `agents/prompts/pipeline.md`. Update this page when that file changes.
 
 ## 1. Who talks to whom
 
-Only `asanford-kc-orchestrator` starts other agents, with `spawn_run`. Stage agents never spawn anything.
+Only `orchestrator` starts other agents, with `spawn_run`. Stage agents never spawn anything.
 
 ```mermaid
 flowchart LR
-    User([User]) <--> KC[asanford-kc-orchestrator]
-    KC --> Planner[asanford-kc-planner]
-    KC --> Dev[asanford-kc-imp]
-    KC --> Reviewer[asanford-kc-reviewer]
-    KC --> Security[asanford-kc-security]
-    KC --> Test[asanford-kc-test]
-    KC --> Publisher[asanford-kc-publisher]
-    KC --> CI[asanford-kc-ci-reviewer]
-    KC --> Flaky[asanford-kc-flaky-triage]
-    KC --> Renovate[asanford-kc-renovate-triage]
-    KC --> Release[asanford-kc-release-review]
-    KC --> SupportTriage[asanford-kc-support-triage]
-    KC --> Investigator[asanford-kc-support-investigator]
-    KC --> Verifier[asanford-kc-triage-verifier]
-    KC --> Priority[asanford-kc-priority]
-    KC --> SRE[asanford-kc-sre-investigator]
+    User([User]) <--> KC[orchestrator]
+    KC --> Planner[planner]
+    KC --> Dev[implementor]
+    KC --> Reviewer[reviewer]
+    KC --> Security[security]
+    KC --> Test[test]
+    KC --> Publisher[publisher]
+    KC --> CI[ci-reviewer]
+    KC --> Flaky[flaky-triage]
+    KC --> Renovate[renovate-triage]
+    KC --> Release[release-review]
+    KC --> SupportTriage[support-triage]
+    KC --> Investigator[support-investigator]
+    KC --> Verifier[triage-verifier]
+    KC --> Priority[priority]
+    KC --> SRE[sre-investigator]
 ```
 
 | Agent | Job | Writes? |
 | -- | -- | -- |
-| `asanford-kc-planner` | Optional read-only research for the plan | No |
-| `asanford-kc-imp` | Implement, run pre-commit, commit, fix or dismiss CodeRabbit threads | Yes, never pushes or replies |
-| `asanford-kc-reviewer` | Check the diff against the request | No |
-| `asanford-kc-security` | Security review with scanners | No |
-| `asanford-kc-test` | Write and commit tests, run tests and coverage, mutation check, propose uncoverable lines | Test files and test commits only, never pushes |
-| `asanford-kc-publisher` | Push, open the PR, Jira post-PR steps (the comment only for a lone PR; for several PRs on one ticket `asanford-kc-orchestrator` posts one batch comment), reply on CodeRabbit threads | Pushes only |
-| `asanford-kc-ci-reviewer` | Read GitHub, Jenkins, and Codecov results, list open CodeRabbit threads | No |
-| `asanford-kc-flaky-triage` | Weekly flaky test report and ticket drafts, one ticket per application. Started by `asanford-kc-orchestrator` on the weekly cron or on request | No |
-| `asanford-kc-renovate-triage` | Stale Renovate PR report and ticket drafts, one ticket per root cause. Started by `asanford-kc-orchestrator` on request | No |
-| `asanford-kc-release-review` | Pre- and post-release review research, drafts, and proposals. Started by `asanford-kc-orchestrator` on the review crons or on request | Drafts, manifest, and inventory under `/tmp/BLUE-*/` only, never the git worktrees, clones, or `.git` paths there |
-| `asanford-kc-support-triage` | Find untriaged BLUE Support tickets, QA regressions, and developer customer Bugs, check the requirements, propose links, and draft comments. Started by `asanford-kc-orchestrator` on request | No |
-| `asanford-kc-support-investigator` | Investigate one ticket per run: code, logs, the regression environment, the `new=` and customers values, and the comment and Bug drafts | No |
-| `asanford-kc-triage-verifier` | Check every triage and investigation draft against the live pages, the config, and the skills before any Jira write, and in `priority` mode the changed priority classifications and the release table | No |
-| `asanford-kc-priority` | Rank the open BLUE Support tickets into eight buckets (`classify`), or build the release table (`release-table`). Started by `asanford-kc-orchestrator` on the priority queue cron or on request | No (the orchestrator writes the priority queue artifact and the Jira priority) |
-| `asanford-kc-sre-investigator` | Investigate one Grafana alert per run: known bug, new issue, or regression, with the evidence and the Slack, Jira, and Bug drafts. Started by `asanford-kc-orchestrator` in a thread session on a Grafana alert post | No (the orchestrator does every Slack post and Jira write) |
+| `planner` | Optional read-only research for the plan | No |
+| `implementor` | Implement, run pre-commit, commit, fix or dismiss CodeRabbit threads | Yes, never pushes or replies |
+| `reviewer` | Check the diff against the request | No |
+| `security` | Security review with scanners | No |
+| `test` | Write and commit tests, run tests and coverage, mutation check, propose uncoverable lines | Test files and test commits only, never pushes |
+| `publisher` | Push, open the PR, Jira post-PR steps (the comment only for a lone PR; for several PRs on one ticket `orchestrator` posts one batch comment), reply on CodeRabbit threads | Pushes only |
+| `ci-reviewer` | Read GitHub, Jenkins, and Codecov results, list open CodeRabbit threads | No |
+| `flaky-triage` | Weekly flaky test report and ticket drafts, one ticket per application. Started by `orchestrator` on the weekly cron or on request | No |
+| `renovate-triage` | Stale Renovate PR report and ticket drafts, one ticket per root cause. Started by `orchestrator` on request | No |
+| `release-review` | Pre- and post-release review research, drafts, and proposals. Started by `orchestrator` on the review crons or on request | Drafts, manifest, and inventory under `/tmp/BLUE-*/` only, never the git worktrees, clones, or `.git` paths there |
+| `support-triage` | Find untriaged BLUE Support tickets, QA regressions, and developer customer Bugs, check the requirements, propose links, and draft comments. Started by `orchestrator` on request | No |
+| `support-investigator` | Investigate one ticket per run: code, logs, the regression environment, the `new=` and customers values, and the comment and Bug drafts | No |
+| `triage-verifier` | Check every triage and investigation draft against the live pages, the config, and the skills before any Jira write, and in `priority` mode the changed priority classifications and the release table | No |
+| `priority` | Rank the open BLUE Support tickets into eight buckets (`classify`), or build the release table (`release-table`). Started by `orchestrator` on the priority queue cron or on request | No (the orchestrator writes the priority queue artifact and the Jira priority) |
+| `sre-investigator` | Investigate one Grafana alert per run: known bug, new issue, or regression, with the evidence and the Slack, Jira, and Bug drafts. Started by `orchestrator` in a thread session on a Grafana alert post | No (the orchestrator does every Slack post and Jira write) |
 
 ## 2. The whole pipeline at a glance
 
@@ -59,19 +59,19 @@ flowchart LR
 
 | Part | Stage | Agent |
 | -- | -- | -- |
-| Plan | 1-2 | `asanford-kc-orchestrator` plans with the user, and may run `asanford-kc-planner` for research |
-| Build | 3 | `asanford-kc-imp` |
-| Test | 4 | `asanford-kc-test` |
-| Review | 5 | `asanford-kc-reviewer` and `asanford-kc-security` |
-| Publish | 6 | `asanford-kc-publisher` |
-| CI check | 7 | `asanford-kc-ci-reviewer` |
+| Plan | 1-2 | `orchestrator` plans with the user, and may run `planner` for research |
+| Build | 3 | `implementor` |
+| Test | 4 | `test` |
+| Review | 5 | `reviewer` and `security` |
+| Publish | 6 | `publisher` |
+| CI check | 7 | `ci-reviewer` |
 
 ## 3. Plan (stages 1-2)
 
 ```mermaid
 flowchart TD
-    Start([Request]) --> Ask[asanford-kc-orchestrator asks the user and drafts the plan]
-    Ask -- large investigation --> Planner[asanford-kc-planner]
+    Start([Request]) --> Ask[orchestrator asks the user and drafts the plan]
+    Ask -- large investigation --> Planner[planner]
     Planner -- RESEARCH_DONE --> Ask
     Ask --> Approve{User approves?}
     Approve -- no, changes --> Ask
@@ -82,9 +82,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Dev[asanford-kc-imp] -- IMPLEMENTED --> TGate{Repo has tests?}
+    Dev[implementor] -- IMPLEMENTED --> TGate{Repo has tests?}
     Dev -- BLOCKED --> Ask([Ask the user])
-    TGate -- yes --> Test[asanford-kc-test<br/>writes, commits, and runs tests]
+    TGate -- yes --> Test[test<br/>writes, commits, and runs tests]
     TGate -- no --> Gate
     Test -- TESTS_PASS --> Gate{App or infra<br/>files changed?}
     Test -- "TESTS_FAIL: code is wrong" --> Dev
@@ -99,16 +99,16 @@ flowchart TD
     UserOk -- "user unreachable" --> Stop([Stop and report the proposed entries])
 ```
 
-A `NEEDS_CHANGES` finding tagged `code`, or a `SECURITY_FINDINGS` verdict, sends the work back to `asanford-kc-imp` and then `asanford-kc-test`. A finding tagged only `tests` goes back to `asanford-kc-test` (see [Attempts](#7-attempts)).
+A `NEEDS_CHANGES` finding tagged `code`, or a `SECURITY_FINDINGS` verdict, sends the work back to `implementor` and then `test`. A finding tagged only `tests` goes back to `test` (see [Attempts](#7-attempts)).
 
-`asanford-kc-imp` writes no tests. `asanford-kc-test` writes and commits them, runs the suite and coverage, runs the mutation check on the tests it added or changed, and reports a mutation check table (see the steering `tests.md`). `asanford-kc-orchestrator` passes the table to `asanford-kc-reviewer`, which checks it against the steering instead of rerunning it.
+`implementor` writes no tests. `test` writes and commits them, runs the suite and coverage, runs the mutation check on the tests it added or changed, and reports a mutation check table (see the steering `tests.md`). `orchestrator` passes the table to `reviewer`, which checks it against the steering instead of rerunning it.
 
-`asanford-kc-test` also proposes an "Uncoverable lines" list for the whole branch diff. A proposed line blocks the PR until the user approves it:
+`test` also proposes an "Uncoverable lines" list for the whole branch diff. A proposed line blocks the PR until the user approves it:
 
-- Each entry is `file:line`, the line's code text, and the reason. `asanford-kc-reviewer` only advises. It flags a weak reason, a code text that isn't that line, a line that a Test Quality test could cover, or a list that covers much of the diff, under a `For the user` heading, and those flags alone don't make its verdict `NEEDS_CHANGES`.
-- After stage 5, `asanford-kc-orchestrator` shows the user each new or changed entry with the reviewer's flags, and waits for approval of each one, like the CodeRabbit dismissals in [CodeRabbit loop](#7a-coderabbit-loop). Approval attaches to the file, the code text, and the reason. An entry the user approved earlier stays approved while those three are unchanged. A change to only the line number is not a change: the orchestrator keeps the approval, uses the new number, and tells the user.
-- A rejected entry goes back to `asanford-kc-test` as a new attempt, with the user's decisions, and it writes a test that checks the behavior. When only a code change can make the line coverable, the entry goes to `asanford-kc-imp` first.
-- `asanford-kc-publisher` doesn't start while an entry is unapproved. `asanford-kc-ci-reviewer` and `asanford-kc-publisher` get only the approved list. `asanford-kc-ci-reviewer` finds each approved line by its file and code text (the number is only a hint) and leaves only those lines out of its coverage comparison. An entry whose code text no longer exists in that file is reported as stale and exempts nothing. The PR description lists each approved entry with its code text and reason.
+- Each entry is `file:line`, the line's code text, and the reason. `reviewer` only advises. It flags a weak reason, a code text that isn't that line, a line that a Test Quality test could cover, or a list that covers much of the diff, under a `For the user` heading, and those flags alone don't make its verdict `NEEDS_CHANGES`.
+- After stage 5, `orchestrator` shows the user each new or changed entry with the reviewer's flags, and waits for approval of each one, like the CodeRabbit dismissals in [CodeRabbit loop](#7a-coderabbit-loop). Approval attaches to the file, the code text, and the reason. An entry the user approved earlier stays approved while those three are unchanged. A change to only the line number is not a change: the orchestrator keeps the approval, uses the new number, and tells the user.
+- A rejected entry goes back to `test` as a new attempt, with the user's decisions, and it writes a test that checks the behavior. When only a code change can make the line coverable, the entry goes to `implementor` first.
+- `publisher` doesn't start while an entry is unapproved. `ci-reviewer` and `publisher` get only the approved list. `ci-reviewer` finds each approved line by its file and code text (the number is only a hint) and leaves only those lines out of its coverage comparison. An entry whose code text no longer exists in that file is reported as stale and exempts nothing. The PR description lists each approved entry with its code text and reason.
 - When the user can't be reached (a cron or another unattended run), the pipeline stops at the approval and reports. Nothing approves for the user.
 
 The rules are unverified until the first pipeline run.
@@ -117,7 +117,7 @@ The rules are unverified until the first pipeline run.
 
 ```mermaid
 flowchart TD
-    Pub[asanford-kc-publisher<br/>rebase if no overlap,<br/>push, open PR]
+    Pub[publisher<br/>rebase if no overlap,<br/>push, open PR]
     Pub -- PUBLISHED --> Next{Draft PR?}
     Next -- no --> CI([Go to CI check])
     Next -- yes --> Done([Done])
@@ -129,7 +129,7 @@ On an attempt that handled CodeRabbit threads, the publisher pushes first and th
 
 ```mermaid
 flowchart TD
-    CI[asanford-kc-ci-reviewer<br/>lists open CodeRabbit threads] -- CI_PASS --> Follow{Further push or<br/>branch update follows?}
+    CI[ci-reviewer<br/>lists open CodeRabbit threads] -- CI_PASS --> Follow{Further push or<br/>branch update follows?}
     Follow -- no --> Final[Final report, then cron_remove the PR's job]
     Final --> Done([Done])
     Follow -- yes --> CI2([Push or update, then stage 7 again])
@@ -143,36 +143,36 @@ flowchart TD
     Wake --> Guard{"Any stage run in progress?"}
     Guard -- yes --> News([Report the message, start nothing])
     Guard -- no --> CI
-    CI -- "CI_FAIL (also for an open CodeRabbit thread)" --> Dev(["cron_remove a job left on this head. Back to asanford-kc-imp"])
+    CI -- "CI_FAIL (also for an open CodeRabbit thread)" --> Dev(["cron_remove a job left on this head. Back to implementor"])
 ```
 
-On `CI_PENDING`, `asanford-kc-orchestrator` first reports to the user, then calls `cron_list` (see [CI Watch](../agents/prompts/asanford-kc-pipeline.md#ci-watch)). A job for this head is kept. A job for another head is removed with `cron_remove`. If this head already had a job that ended in this chat, or this PR already had 6 jobs in this chat, it adds none: the `CI_PENDING` report stands and it stops. Otherwise it adds one `ci-watch` job for this head with `cron_add`. If the `kirocrew-cron` tools are missing or refused, it reports and stops.
+On `CI_PENDING`, `orchestrator` first reports to the user, then calls `cron_list` (see [CI Watch](../agents/prompts/pipeline.md#ci-watch)). A job for this head is kept. A job for another head is removed with `cron_remove`. If this head already had a job that ended in this chat, or this PR already had 6 jobs in this chat, it adds none: the `CI_PENDING` report stands and it stops. Otherwise it adds one `ci-watch` job for this head with `cron_add`. If the `kirocrew-cron` tools are missing or refused, it reports and stops.
 
-The job is a no-LLM script (`crons/ci_watch.py`, installed by `agents/build.sh`). Every 5 minutes it reads the PR and its checks with `gh` and stays silent while checks are pending, so a check costs no model turn. It ends itself with one message to the chat that created it, holding counts only and no check names, on every exit path: all checks finished (never sooner than 4 minutes after arming), the head moved, the PR closed or merged, no check in 30 minutes, 2 hours, or bad arguments. That message wakes `asanford-kc-orchestrator`, which runs `asanford-kc-ci-reviewer` on the PR's current `head.sha`, read from GitHub, with the latest approved "Uncoverable lines" list as it is, and acts on the verdict. The head may hold line numbers that `asanford-kc-imp` never saw, so the list isn't re-mapped: the reviewer matches each approved entry by file and code text. A pending `policy-bot` status is an approval gate and doesn't hold the job. While an attempt, a review, a test run, a publisher run, or a `asanford-kc-ci-reviewer` run is in progress, a wake only reports its message to the user and starts nothing else. That prevents a second `asanford-kc-ci-reviewer` run, which could return a second `CI_FAIL`, start a second `asanford-kc-imp` run on the same branch, and count two attempts. A wake is not an attempt. Each head gets its own job, so a fix push or a branch update gets a new job on the next `CI_PENDING`, and the jobs are bounded by the attempts and branch updates. Before a final stop (`CI_PASS` with no push or update following, the attempt limit, a `BLOCKED`, or the user says stop), `asanford-kc-orchestrator` removes the PR's job. The message starts a turn only in a dashboard chat whose tab is open. Otherwise it arrives as a notification and the pipeline waits for the user. The behind-count check and any second branch update wait until stage 7 gives a verdict other than `CI_PENDING`, or the job has ended.
+The job is a no-LLM script (`crons/ci_watch.py`, installed by `agents/build.sh`). Every 5 minutes it reads the PR and its checks with `gh` and stays silent while checks are pending, so a check costs no model turn. It ends itself with one message to the chat that created it, holding counts only and no check names, on every exit path: all checks finished (never sooner than 4 minutes after arming), the head moved, the PR closed or merged, no check in 30 minutes, 2 hours, or bad arguments. That message wakes `orchestrator`, which runs `ci-reviewer` on the PR's current `head.sha`, read from GitHub, with the latest approved "Uncoverable lines" list as it is, and acts on the verdict. The head may hold line numbers that `implementor` never saw, so the list isn't re-mapped: the reviewer matches each approved entry by file and code text. A pending `policy-bot` status is an approval gate and doesn't hold the job. While an attempt, a review, a test run, a publisher run, or a `ci-reviewer` run is in progress, a wake only reports its message to the user and starts nothing else. That prevents a second `ci-reviewer` run, which could return a second `CI_FAIL`, start a second `implementor` run on the same branch, and count two attempts. A wake is not an attempt. Each head gets its own job, so a fix push or a branch update gets a new job on the next `CI_PENDING`, and the jobs are bounded by the attempts and branch updates. Before a final stop (`CI_PASS` with no push or update following, the attempt limit, a `BLOCKED`, or the user says stop), `orchestrator` removes the PR's job. The message starts a turn only in a dashboard chat whose tab is open. Otherwise it arrives as a notification and the pipeline waits for the user. The behind-count check and any second branch update wait until stage 7 gives a verdict other than `CI_PENDING`, or the job has ended.
 
 An OPEN CodeRabbit review thread gives `CI_FAIL` even when every check is green. What makes a thread OPEN, including one reopened by (b), is in [steering/coderabbit.md](../steering/coderabbit.md#find-the-threads) (see also [CodeRabbit loop](#7a-coderabbit-loop)).
 
 ## 7. Attempts
 
-Code problems go back to `asanford-kc-imp`, then `asanford-kc-test`. Test-only problems go back to `asanford-kc-test`. Each fix reruns the security gate and the test gate. The limits are in [Loop Limits](../agents/prompts/asanford-kc-pipeline.md#loop-limits).
+Code problems go back to `implementor`, then `test`. Test-only problems go back to `test`. Each fix reruns the security gate and the test gate. The limits are in [Loop Limits](../agents/prompts/pipeline.md#loop-limits).
 
 | Stage | Verdict | Goes to |
 | -- | -- | -- |
-| `asanford-kc-reviewer` | `NEEDS_CHANGES` | `asanford-kc-imp` for findings tagged `code`, `asanford-kc-test` for findings tagged only `tests` |
-| `asanford-kc-security` | `SECURITY_FINDINGS` | `asanford-kc-imp` |
-| `asanford-kc-test` | `TESTS_FAIL` | `asanford-kc-imp` when a test shows the code is wrong, `asanford-kc-test` for its own test problems, the user for a refused command or a service that's down |
-| `asanford-kc-orchestrator` | The user rejects an "Uncoverable lines" entry | `asanford-kc-test` (or `asanford-kc-imp` when only a code change can cover it) |
-| `asanford-kc-publisher` | `BLOCKED`: file overlap, conflict, or signing error | `asanford-kc-imp` (signing error: ask the user) |
-| `asanford-kc-publisher` | `BLOCKED`: anything else | Ask the user |
-| `asanford-kc-imp` | `BLOCKED` | Ask the user |
-| `asanford-kc-ci-reviewer` | `CI_FAIL` (also for an open CodeRabbit thread) | `asanford-kc-imp` (a `ci-watch` job left on this head is removed first) |
-| `asanford-kc-ci-reviewer` | `CI_PENDING` | Report, then add a `ci-watch` cron job for this head (one per head, at most 6 per PR in this chat). A head with a job, or whose job ended, gets no new one |
+| `reviewer` | `NEEDS_CHANGES` | `implementor` for findings tagged `code`, `test` for findings tagged only `tests` |
+| `security` | `SECURITY_FINDINGS` | `implementor` |
+| `test` | `TESTS_FAIL` | `implementor` when a test shows the code is wrong, `test` for its own test problems, the user for a refused command or a service that's down |
+| `orchestrator` | The user rejects an "Uncoverable lines" entry | `test` (or `implementor` when only a code change can cover it) |
+| `publisher` | `BLOCKED`: file overlap, conflict, or signing error | `implementor` (signing error: ask the user) |
+| `publisher` | `BLOCKED`: anything else | Ask the user |
+| `implementor` | `BLOCKED` | Ask the user |
+| `ci-reviewer` | `CI_FAIL` (also for an open CodeRabbit thread) | `implementor` (a `ci-watch` job left on this head is removed first) |
+| `ci-reviewer` | `CI_PENDING` | Report, then add a `ci-watch` cron job for this head (one per head, at most 6 per PR in this chat). A head with a job, or whose job ended, gets no new one |
 
-On an unpublished branch, `asanford-kc-imp` may rebase or amend. On a published branch it adds new commits.
+On an unpublished branch, `implementor` may rebase or amend. On a published branch it adds new commits.
 
 ```mermaid
 flowchart LR
-    Finding[Finding or failure] --> Dev[asanford-kc-imp or asanford-kc-test fixes]
+    Finding[Finding or failure] --> Dev[implementor or test fixes]
     Dev --> Gates[Security and test gates rerun]
     Gates --> Stages[Test, review, publish again<br/>user approves CodeRabbit dismissals<br/>and Uncoverable lines first]
     Stages -- loop limit, still open --> Ask([Ask the user])
@@ -180,82 +180,82 @@ flowchart LR
 
 ## 7a. CodeRabbit loop
 
-Every CodeRabbit review thread is addressed or dismissed, and gets a reply on its own thread. Replies don't count toward the attempt limit in [Loop Limits](../agents/prompts/asanford-kc-pipeline.md#loop-limits). The publisher never resolves a thread. The CI reviewer treats a thread as OPEN until it has an `Addressed in ` or `Dismissed: ` reply, so a replied thread doesn't fail the next run unless CodeRabbit asks for a further change after the reply (b). A CodeRabbit acknowledgement or a recorded learning doesn't count as a further ask. A thread reopened by (b) is a new attempt and counts toward the attempt limit.
+Every CodeRabbit review thread is addressed or dismissed, and gets a reply on its own thread. Replies don't count toward the attempt limit in [Loop Limits](../agents/prompts/pipeline.md#loop-limits). The publisher never resolves a thread. The CI reviewer treats a thread as OPEN until it has an `Addressed in ` or `Dismissed: ` reply, so a replied thread doesn't fail the next run unless CodeRabbit asks for a further change after the reply (b). A CodeRabbit acknowledgement or a recorded learning doesn't count as a further ask. A thread reopened by (b) is a new attempt and counts toward the attempt limit.
 
 ```mermaid
 flowchart TD
-    CI[asanford-kc-ci-reviewer<br/>lists open CodeRabbit threads] -- CI_FAIL --> Dev[asanford-kc-imp<br/>fix or dismiss each thread,<br/>ADDRESSED/DISMISSED table]
+    CI[ci-reviewer<br/>lists open CodeRabbit threads] -- CI_FAIL --> Dev[implementor<br/>fix or dismiss each thread,<br/>ADDRESSED/DISMISSED table]
     Dev --> Gates[Review and test gates]
     Gates --> User{User approves<br/>dismissals?}
     User -- no --> Dev
-    User -- yes --> Pub[asanford-kc-publisher<br/>push, then reply on each thread]
+    User -- yes --> Pub[publisher<br/>push, then reply on each thread]
     Pub --> CI
 ```
 
 ## 8. Small-change path
 
-For a small, clear change that the user agrees to, `asanford-kc-orchestrator` skips the planner, reviewer, and security stages.
+For a small, clear change that the user agrees to, `orchestrator` skips the planner, reviewer, and security stages.
 
 ```mermaid
 flowchart LR
-    Dev[asanford-kc-imp] --> Gate{Repo has tests?}
-    Gate -- yes --> Test[asanford-kc-test]
-    Gate -- no --> Pub[asanford-kc-publisher]
+    Dev[implementor] --> Gate{Repo has tests?}
+    Gate -- yes --> Test[test]
+    Gate -- no --> Pub[publisher]
     Test --> Pub
-    Pub --> CI[asanford-kc-ci-reviewer<br/>full PR only, lists open CodeRabbit threads]
+    Pub --> CI[ci-reviewer<br/>full PR only, lists open CodeRabbit threads]
 ```
 
-This path has no reviewer, so `asanford-kc-orchestrator` checks `asanford-kc-test`'s report itself. When tests changed and the report has no mutation check table, it stops before `asanford-kc-publisher` and sends the work back to `asanford-kc-test`. When the report's "Uncoverable lines" list is not `none`, it runs `asanford-kc-reviewer` so it can flag weak reasons, then waits for the user's approval of each entry before `asanford-kc-publisher`. `asanford-kc-publisher` returns `BLOCKED` for a list that isn't approved by the user.
+This path has no reviewer, so `orchestrator` checks `test`'s report itself. When tests changed and the report has no mutation check table, it stops before `publisher` and sends the work back to `test`. When the report's "Uncoverable lines" list is not `none`, it runs `reviewer` so it can flag weak reasons, then waits for the user's approval of each entry before `publisher`. `publisher` returns `BLOCKED` for a list that isn't approved by the user.
 
 ## 9. Gates
 
-The gate rules are in [Security Gate](../agents/prompts/asanford-kc-pipeline.md#security-gate) and [Test Gate](../agents/prompts/asanford-kc-pipeline.md#test-gate) in the pipeline file.
+The gate rules are in [Security Gate](../agents/prompts/pipeline.md#security-gate) and [Test Gate](../agents/prompts/pipeline.md#test-gate) in the pipeline file.
 
 ## 10. Model per stage
 
-Each stage uses its agent's own model (`auto`, or `claude-opus-5.5` for the reviewer and security). Attempt 3 runs the agent doing the work on `claude-opus-5.5`, as [Attempts](../agents/prompts/asanford-kc-pipeline.md#attempts) says.
+Each stage uses its agent's own model (`auto`, or `claude-opus-5.5` for the reviewer and security). Attempt 3 runs the agent doing the work on `claude-opus-5.5`, as [Attempts](../agents/prompts/pipeline.md#attempts) says.
 
 ## 11. Weekly flaky test report
 
-A weekly cron (or the user) starts `asanford-kc-orchestrator`, which runs `asanford-kc-flaky-triage`. The agent is read-only: it runs the `flaky-tests` skill script, reads test files, GitHub history, Jenkins builds and Jira, and drafts tickets. It never creates a ticket, branch, or PR.
+A weekly cron (or the user) starts `orchestrator`, which runs `flaky-triage`. The agent is read-only: it runs the `flaky-tests` skill script, reads test files, GitHub history, Jenkins builds and Jira, and drafts tickets. It never creates a ticket, branch, or PR.
 
 ```mermaid
 flowchart TD
-    Cron([Weekly cron or user]) --> KC[asanford-kc-orchestrator]
-    KC -- spawn_run --> Triage[asanford-kc-flaky-triage]
-    Triage -- FLAKY_REPORT_READY --> Show[asanford-kc-orchestrator shows the report<br/>and the numbered tickets, one per application]
+    Cron([Weekly cron or user]) --> KC[orchestrator]
+    KC -- spawn_run --> Triage[flaky-triage]
+    Triage -- FLAKY_REPORT_READY --> Show[orchestrator shows the report<br/>and the numbered tickets, one per application]
     Triage -- NO_FLAKES_FOUND or FLAKY_REPORT_FAILED --> Stop([Report and stop])
     Show --> Approve{User approves<br/>tickets by number?}
     Approve -- no --> Stop
     Approve -- yes --> Dup{Open ticket for the<br/>application with flaky-test work?}
     Dup -- yes --> Add[Propose adding the items to it]
-    Dup -- no --> Create[asanford-kc-orchestrator creates the ticket<br/>following steering blue-jira.md]
+    Dup -- no --> Create[orchestrator creates the ticket<br/>following steering blue-jira.md]
     Add --> Decide{User decides}
-    Decide -- add to the existing ticket --> Update[asanford-kc-orchestrator adds the items to it]
+    Decide -- add to the existing ticket --> Update[orchestrator adds the items to it]
     Decide -- create a new ticket --> Create
 ```
 
 Each ticket is a checklist with one item per flaky or always-failing test (evidence, signature, likely cause, resolution steps, done condition). Tickets are numbered per repository.
 
-Fix convention: when the user later asks to fix a ticket's tests, `asanford-kc-orchestrator` runs the normal pipeline with ONE branch per ticket (`<TICKET>-short-description`, created from `origin/main` as `steering/git.md` says) and MULTIPLE flaky-test fixes on it, with ONE SEPARATE COMMIT PER TEST FIX. Each commit message names the test fix, and the commits are not squashed together. The bot never starts that work by itself.
+Fix convention: when the user later asks to fix a ticket's tests, `orchestrator` runs the normal pipeline with ONE branch per ticket (`<TICKET>-short-description`, created from `origin/main` as `steering/git.md` says) and MULTIPLE flaky-test fixes on it, with ONE SEPARATE COMMIT PER TEST FIX. Each commit message names the test fix, and the commits are not squashed together. The bot never starts that work by itself.
 
 ## 12. Stale Renovate PR triage
 
-The user starts `asanford-kc-orchestrator`, which runs `asanford-kc-renovate-triage`. The agent is read-only and has no shell: it searches GitHub for open Renovate PRs older than a cutoff date, reads their status, Jenkins builds, and Jira, groups the failures by root cause, and drafts tickets with the `renovate-pr-triage` skill (installed separately from a private skills repo). It never creates a ticket, edits `renovate.json`, or comments on or closes a PR.
+The user starts `orchestrator`, which runs `renovate-triage`. The agent is read-only and has no shell: it searches GitHub for open Renovate PRs older than a cutoff date, reads their status, Jenkins builds, and Jira, groups the failures by root cause, and drafts tickets with the `renovate-pr-triage` skill (installed separately from a private skills repo). It never creates a ticket, edits `renovate.json`, or comments on or closes a PR.
 
 ```mermaid
 flowchart TD
-    User([User]) --> KC[asanford-kc-orchestrator]
-    KC -- spawn_run --> Triage[asanford-kc-renovate-triage]
-    Triage -- RENOVATE_REPORT_READY --> Show[asanford-kc-orchestrator shows the report,<br/>the numbered tickets, and the decisions]
+    User([User]) --> KC[orchestrator]
+    KC -- spawn_run --> Triage[renovate-triage]
+    Triage -- RENOVATE_REPORT_READY --> Show[orchestrator shows the report,<br/>the numbered tickets, and the decisions]
     Triage -- NO_STALE_PRS_FOUND or RENOVATE_REPORT_FAILED --> Stop([Report and stop])
     Show --> Approve{User approves<br/>tickets by number?}
     Approve -- no --> Stop
     Approve -- yes --> Dup{Open ticket for the<br/>package?}
     Dup -- yes --> Add[Propose adding to it]
-    Dup -- no --> Create[asanford-kc-orchestrator creates the Task<br/>following steering blue-jira.md]
+    Dup -- no --> Create[orchestrator creates the Task<br/>following steering blue-jira.md]
     Add --> Decide{User decides}
-    Decide -- add to the existing ticket --> Update[asanford-kc-orchestrator adds the draft to it]
+    Decide -- add to the existing ticket --> Update[orchestrator adds the draft to it]
     Decide -- create a new ticket --> Create
 ```
 
@@ -265,38 +265,38 @@ Pausing packages in `renovate.json` happens only when the user explicitly asks, 
 
 ## 13. Release reviews
 
-A cron or the user starts `asanford-kc-orchestrator`, which runs `asanford-kc-release-review` with `cwd` set to the workspace repo. The agent is read-only: it follows the private `pre-release-review` or `post-release-review` workspace skill, reads tickets, code, builds, logs, metrics, and live cluster and AWS state (post-release only, under the standing G0 approval in the task), and writes its drafts, manifest, and inventory under `/tmp/<ticket>/`, never into the git worktrees and clones there. It proposes every G1, GG, G2, and G3 action and never runs one. `asanford-kc-orchestrator` does each approved action in the same chat.
+A cron or the user starts `orchestrator`, which runs `release-review` with `cwd` set to the workspace repo. The agent is read-only: it follows the private `pre-release-review` or `post-release-review` workspace skill, reads tickets, code, builds, logs, metrics, and live cluster and AWS state (post-release only, under the standing G0 approval in the task), and writes its drafts, manifest, and inventory under `/tmp/<ticket>/`, never into the git worktrees and clones there. It proposes every G1, GG, G2, and G3 action and never runs one. `orchestrator` does each approved action in the same chat.
 
 ```mermaid
 flowchart TD
-    Cron([Cron or user]) --> KC[asanford-kc-orchestrator]
-    KC -- spawn_run, cwd = workspace repo --> Review[asanford-kc-release-review]
-    Review -- RELEASE_REVIEW_READY --> Show[asanford-kc-orchestrator checks the drafts and shows the verdicts,<br/>proposals, unverified items, and decisions]
+    Cron([Cron or user]) --> KC[orchestrator]
+    KC -- spawn_run, cwd = workspace repo --> Review[release-review]
+    Review -- RELEASE_REVIEW_READY --> Show[orchestrator checks the drafts and shows the verdicts,<br/>proposals, unverified items, and decisions]
     Review -- NO_TICKET, NEEDS_INPUT, or FAILED --> Stop([Report and stop])
     Show --> Approve{User approves<br/>G1/GG, G2, G3?}
     Approve -- changes a verdict or decides --> Rerun[spawn_run again with decisions]
     Rerun --> Review
     Approve -- no --> Stop
-    Approve -- yes --> Act[asanford-kc-orchestrator runs the approved G1/GG commands,<br/>creates the G2 tasks, and posts the G3 comments]
+    Approve -- yes --> Act[orchestrator runs the approved G1/GG commands,<br/>creates the G2 tasks, and posts the G3 comments]
     Act --> Clean[Pre-release: worktree cleanup after verify]
 ```
 
-The cron keeps `asanford-kc-orchestrator` as its agent, so the user's approvals in the cron's chat can be carried out there.
+The cron keeps `orchestrator` as its agent, so the user's approvals in the cron's chat can be carried out there.
 
 ## 14. Support triage
 
-The user starts `asanford-kc-orchestrator`, which runs the support triage on request (there is no cron). All three agents are read-only and follow the `blue-support-triage` skill, reading its config from the installed skill folder. `asanford-kc-support-triage` finds the untriaged tickets, checks the requirements of the non-team Support tickets, proposes links, and drafts the comments for the tickets that fail the check. `asanford-kc-support-investigator` investigates one ticket per run. `asanford-kc-triage-verifier` checks every draft before anything is written. `asanford-kc-orchestrator` does every Jira write itself, only for an item that the verifier passed and the user approved by number.
+The user starts `orchestrator`, which runs the support triage on request (there is no cron). All three agents are read-only and follow the `blue-support-triage` skill, reading its config from the installed skill folder. `support-triage` finds the untriaged tickets, checks the requirements of the non-team Support tickets, proposes links, and drafts the comments for the tickets that fail the check. `support-investigator` investigates one ticket per run. `triage-verifier` checks every draft before anything is written. `orchestrator` does every Jira write itself, only for an item that the verifier passed and the user approved by number.
 
 ```mermaid
 flowchart TD
-    User([User]) --> KC[asanford-kc-orchestrator]
-    KC -- spawn_run --> Triage[asanford-kc-support-triage]
+    User([User]) --> KC[orchestrator]
+    KC -- spawn_run --> Triage[support-triage]
     Triage -- NO_UNTRIAGED_TICKETS or SUPPORT_TRIAGE_FAILED --> Stop([Report and stop])
-    Triage -- SUPPORT_TRIAGE_READY --> Inv[asanford-kc-support-investigator<br/>one run per ticket, at most limits.max_investigations]
-    Inv --> Verify[asanford-kc-triage-verifier<br/>mode triage, all drafts]
+    Triage -- SUPPORT_TRIAGE_READY --> Inv[support-investigator<br/>one run per ticket, at most limits.max_investigations]
+    Inv --> Verify[triage-verifier<br/>mode triage, all drafts]
     Verify -- TRIAGE_REJECTED --> Redo[Rejected items go back to their producer once,<br/>then the verifier runs again on those tickets]
     Redo --> Show
-    Verify -- TRIAGE_VERIFIED --> Show[asanford-kc-orchestrator shows the verified actions:<br/>comment, links, and Bug, numbered per ticket]
+    Verify -- TRIAGE_VERIFIED --> Show[orchestrator shows the verified actions:<br/>comment, links, and Bug, numbered per ticket]
     Verify -- VERIFY_FAILED --> Stop
     Show --> Approve{User approves<br/>actions by number?}
     Approve -- no --> Stop
@@ -313,27 +313,27 @@ flowchart TD
 
 ## 15. BLUE priority queue
 
-A cron (every 2 hours, added by hand after the smoke tests in `README.md`) starts `asanford-kc-orchestrator` with `artifact=<artifact id>`, and a user message in a dashboard or Slack chat that asks to run the BLUE priority queue starts the same procedure with no `artifact=` value ("Run on request"). It follows "BLUE Priority Queue" in `agents/prompts/asanford-kc-orchestrator.md`. `asanford-kc-priority` and `asanford-kc-triage-verifier` only read and report. `asanford-kc-orchestrator` writes the priority queue artifact, when the rule says so one notification, and, only when the config's `priority.jira_writes` is `on`, the Jira priority of verified bucket 1 to 3 rows with one comment per change (step 7b). It writes nothing else to Jira, and nothing to Slack except the final reply to a chat message, which holds the status line first, then the top 25 rows as a table, then a total line (no artifact link; a Summary cell may name a customer, which the user accepted).
+A cron (every 2 hours, added by hand after the smoke tests in `README.md`) starts `orchestrator` with `artifact=<artifact id>`, and a user message in a dashboard or Slack chat that asks to run the BLUE priority queue starts the same procedure with no `artifact=` value ("Run on request"). It follows "BLUE Priority Queue" in `agents/prompts/orchestrator.md`. `priority` and `triage-verifier` only read and report. `orchestrator` writes the priority queue artifact, when the rule says so one notification, and, only when the config's `priority.jira_writes` is `on`, the Jira priority of verified bucket 1 to 3 rows with one comment per change (step 7b). It writes nothing else to Jira, and nothing to Slack except the final reply to a chat message, which holds the status line first, then the top 25 rows as a table, then a total line (no artifact link; a Summary cell may name a customer, which the user accepted).
 
 ```mermaid
 flowchart TD
-    Cron([Cron, artifact=id]) --> KC[asanford-kc-orchestrator reads the artifact]
+    Cron([Cron, artifact=id]) --> KC[orchestrator reads the artifact]
     Chat([Slack or dashboard message:<br/>run the BLUE priority queue]) --> KC
     KC --> Lock{status: running since<br/>younger than 100 minutes?}
     Lock -- yes --> Skip([Skip the run, a chat reply says it is already running])
     Lock -- no --> Set[Set status: running since now]
     Set --> Need{Release table missing, older than 24 hours,<br/>first run after 06:00,<br/>or deploy lists pending?}
-    Need -- yes --> RT[asanford-kc-priority<br/>mode release-table]
-    RT --> VRT[asanford-kc-triage-verifier<br/>mode priority, the table]
+    Need -- yes --> RT[priority<br/>mode release-table]
+    RT --> VRT[triage-verifier<br/>mode priority, the table]
     VRT -- PRIORITY_VERIFIED --> Store[Store the releases: block]
     VRT -- rejected or failed --> Keep[Keep the old block, add a warning]
     Need -- no --> Classify
-    Store --> Classify[asanford-kc-priority mode classify<br/>previous rows as untrusted data, full_pass yes or no]
+    Store --> Classify[priority mode classify<br/>previous rows as untrusted data, full_pass yes or no]
     Keep --> Classify
     Classify -- PRIORITY_REPORT_FAILED --> Stale[Keep the last ranking, mark it stale since t,<br/>notify once per failure streak]
     Classify -- PRIORITY_REPORT_READY --> GH{GitHub reads only in the<br/>release management repo and folder?}
     GH -- no --> Stale
-    GH -- yes --> VC[asanford-kc-triage-verifier<br/>mode priority: scope JQL once,<br/>key list, short rows, changed rows]
+    GH -- yes --> VC[triage-verifier<br/>mode priority: scope JQL once,<br/>key list, short rows, changed rows]
     VC --> Merge[pass stays, drop moves bucket 1 to 2,<br/>a rejected row or a short row with a new bucket<br/>keeps its whole previous row as unverified]
     Merge --> Write[artifact_update: ranking, changes, footer]
     Write --> Jira{jira_writes?}
@@ -365,7 +365,7 @@ flowchart TD
 
 ## 16. SRE alerts
 
-A Grafana alert post in the alerts channel opens a KiroCrew thread session on `asanford-kc-orchestrator` (no polling and no cron). It follows "SRE Alerts" in `agents/prompts/asanford-kc-orchestrator.md`. `asanford-kc-sre-investigator` only reads and drafts. `asanford-kc-orchestrator` does every Slack post and every Jira write, and keeps a ledger in the `Blue SRE alert ledger` artifact.
+A Grafana alert post in the alerts channel opens a KiroCrew thread session on `orchestrator` (no polling and no cron). It follows "SRE Alerts" in `agents/prompts/orchestrator.md`. `sre-investigator` only reads and drafts. `orchestrator` does every Slack post and every Jira write, and keeps a ledger in the `Blue SRE alert ledger` artifact.
 
 ```mermaid
 flowchart TD
@@ -382,7 +382,7 @@ flowchart TD
     Rep -- yes --> Repeat[Reply Repeat of thread link, stop:<br/>no Jira read or write]
     Rep -- no --> Cap{per_hour rows in the last 60 minutes?<br/>Verdict known, new, regression-of, or failed}
     Cap -- yes --> Limited[Reply *Not investigated*: hourly limit, stop]
-    Cap -- no --> Inv[asanford-kc-sre-investigator<br/>max_turns = max_tool_calls, default 150]
+    Cap -- no --> Inv[sre-investigator<br/>max_turns = max_tool_calls, default 150]
     Inv -- ALERT_INVESTIGATION_FAILED, a failed spawn_run, or a discarded report --> Failed[Add ONE Alerts row, verdict failed,<br/>reply Investigation failed and tag the owner,<br/>the next fire is investigated again, stop]
     Inv -- ALERT_INVESTIGATION_READY --> Row[Add ONE Alerts row: ts, rule uid, instance, env,<br/>state firing, thread, the report's verdict]
     Row --> Checks[Report checks: strip secrets, hosts, PHI,<br/>Slack IDs, and raw log lines]
@@ -417,7 +417,7 @@ flowchart TD
 - The marker line is `blue-sre-alert: <rule uid> <instance> <YYYY-MM-DD>`, with an optional ` changed`. A marker counts only when its comment's author and `updateAuthor` are the agents' account. The 24 hours run from the comment's `created` time.
 - Reply format: the label before the colon in a Slack reply is bold (`*Cause*: text`), and every ticket key, also in the Thinking block, is a link as `steering/ticket-links.md` says. The investigator writes plain `<Label>: <text>` bullets and plain keys, and the orchestrator adds the bold and builds each link itself, only for a key that matches `^BLUE-[0-9]+$` and passed the link key check (a live Jira result shows project `BLUE`). Nothing in a Jira comment is bold.
 - Silence suggestion: a `known=<KEY>` reply for an open ticket whose `sprint:` line says active or future ends with the line `*Suggestion*: silence this alert until after the next release goes out.` It is a suggestion only. No agent creates a silence, and the user creates it in Grafana.
-- The owner can close any Slack thread, an alert thread too, with `.done` (see "Close a Slack Thread (`.done`)" in `agents/prompts/asanford-kc-orchestrator.md`). A closed thread gets no reply until a message tags the bot (its turn ends with `nothing_to_do` and no text), except the `Resolved at <time>` reply of step 2, which doesn't reopen it.
+- The owner can close any Slack thread, an alert thread too, with `.done` (see "Close a Slack Thread (`.done`)" in `agents/prompts/orchestrator.md`). A closed thread gets no reply until a message tags the bot (its turn ends with `nothing_to_do` and no text), except the `Resolved at <time>` reply of step 2, which doesn't reopen it.
 - A reply in an alert thread goes only to step 8 and never reaches steps 1 to 7. So the owner's `create` can't hit the repeat path, and a shared user's reply posts nothing and writes nothing.
 - Step 4 adds ONE Alerts row for each investigation when the report returns: `ts`, rule uid, instance, env, `state` `firing`, `thread`, and the report's verdict. Steps 6 to 8 update that row and never add another. So a new issue or a regression counts for the repeat check and the hourly limit like a known bug, RESOLVED finds its row, and the owner's `create` and `skip` find it by thread. Steps 6 and 7 change the `verdict` only when a key check turns the reported verdict into `new` or `regression-of=<KEY>`.
 - The alerts ledger table has `state` (`firing` or `resolved`) and a `skipped` column apart from `verdict`. RESOLVED and `skip` change only those two, so the investigation still counts for the repeat check and the hourly limit. The repeat check counts only the verdicts `known=<KEY>`, `new`, and `regression-of=<KEY>`. The hourly limit counts those and `failed`. A `repeat`, `limited`, or `ignored` row is counted by neither. RESOLVED posts `Resolved at <time>` in the thread of the newest investigated row, a `failed` row included and a `repeat` or `limited` row never, and sets `state` to `resolved` on every `firing` row for that rule uid and instance.

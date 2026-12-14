@@ -42,8 +42,8 @@ OTHER_SHA = "b" * 40
 ARMED = 1_000_000
 VIEW = ("pr", "view", "1", "--repo=o/r", "--json", "state,headRefOid")
 CHECKS = ("pr", "checks", "1", "--repo=o/r", "--json", "name,bucket")
-PIPELINE = os.path.join(ROOT, "agents", "prompts", "asanford-kc-pipeline.md")
-# The `timeout` the pipeline gives cron_add (CI Watch step 3 in agents/prompts/asanford-kc-pipeline.md). One run
+PIPELINE = os.path.join(ROOT, "agents", "prompts", "pipeline.md")
+# The `timeout` the pipeline gives cron_add (CI Watch step 3 in agents/prompts/pipeline.md). One run
 # makes two gh calls, `pr view` and `pr checks`, so their limits must fit inside it.
 # test_pipeline_gives_cron_add_that_timeout keeps this constant in step with the file.
 PIPELINE_CRON_TIMEOUT_SECS = 90

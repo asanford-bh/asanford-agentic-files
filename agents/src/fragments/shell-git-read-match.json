@@ -1,0 +1,23 @@
+[
+  "git diff *",
+  "git diff",
+  "git log *",
+  "git log",
+  "git show *",
+  "git show",
+  "git status *",
+  "git status",
+  "git branch *",
+  "git branch",
+  "git rev-parse *",
+  "git rev-parse",
+  "git merge-base *",
+  "git merge-base",
+  "git ls-files *",
+  "git ls-files",
+  "git rev-list *",
+  "git rev-list",
+  "git grep *",
+  "git grep",
+  "git fetch origin"
+]

@@ -15,7 +15,7 @@ uv run --no-config --script ~/.agents/skills/flaky-tests/scripts/flaky_tests.py 
 
 Run the script ONCE with the shell tool's maximum timeout (1800000 ms), because a full scan can take several minutes and the default (about 120 seconds) cuts it. Never rerun it after a timeout or a failure: report `FLAKY_REPORT_FAILED` with the stderr instead. Progress lines go to stderr and never hold a test name or a token. Repositories are scanned one after another.
 
-- It uses only the Python standard library, and its PEP 723 block tells `uv run --script` to use Python 3.12 or later. `--no-config` stops a `.python-version`, `uv.toml`, or `pyproject.toml` in the working directory from steering uv. `uv` must be on the PATH of the shell that runs the script (`mise use -g uv@latest`). The residual risks of dropping `python -I` are in `docs/agent-design.md` (asanford-kc-flaky-triage).
+- It uses only the Python standard library, and its PEP 723 block tells `uv run --script` to use Python 3.12 or later. `--no-config` stops a `.python-version`, `uv.toml`, or `pyproject.toml` in the working directory from steering uv. `uv` must be on the PATH of the shell that runs the script (`mise use -g uv@latest`). The residual risks of dropping `python -I` are in `docs/agent-design.md` (flaky-triage).
 - It reads `CODECOV_API_TOKEN` from the environment and never prints it. Without the variable it exits with code 2. A `secret://` reference doesn't work here.
 - It sends the token only to `api.codecov.io` and treats a redirect as an API error. A timeout or truncated response is retried, then becomes an API error.
 - `--check-auth --owner <owner>` prints `auth ok` or `auth failed: HTTP <code>`.
@@ -82,7 +82,7 @@ End with `FLAKY_REPORT_READY`, `NO_FLAKES_FOUND`, or `FLAKY_REPORT_FAILED`.
 
 ## Fix convention
 
-The bot never opens fix PRs by itself. When the user asks to fix a ticket's tests, `asanford-kc-orchestrator` runs the pipeline with this convention:
+The bot never opens fix PRs by itself. When the user asks to fix a ticket's tests, `orchestrator` runs the pipeline with this convention:
 
 - ONE branch per ticket, named `<TICKET>-short-description`, created from `origin/main` as the steering `git.md` says.
 - Several flaky-test fixes on that branch, with ONE SEPARATE COMMIT PER TEST FIX. The commit message names the test fix. Don't squash them together.

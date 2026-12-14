@@ -1,11 +1,13 @@
 [
-  "git diff( .*)?",
-  "git log( .*)?",
-  "git show( .*)?",
-  "git status( .*)?",
-  "git branch( .*)?",
-  "git rev-parse( .*)?",
-  "git merge-base( .*)?",
-  "git ls-files( .*)?",
+  "git diff( [^<>$`;|&\\n(]*)?",
+  "git log( [^<>$`;|&\\n(]*)?",
+  "git show( [^<>$`;|&\\n(]*)?",
+  "git status( [^<>$`;|&\\n(]*)?",
+  "git branch( [^<>$`;|&\\n(]*)?",
+  "git rev-parse( [^<>$`;|&\\n(]*)?",
+  "git merge-base( [^<>$`;|&\\n(]*)?",
+  "git ls-files( [^<>$`;|&\\n(]*)?",
+  "git rev-list( [A-Za-z0-9_.:/@^~=,+-]+)*",
+  "git grep( (-[A-NP-Za-z0-9]+|--(or|and|not|only-matching|count|files-with-matches|files-without-match|line-number|ignore-case|fixed-strings|extended-regexp|word-regexp|invert-match|name-only|full-name|heading|break|cached|show-function|recursive|text|context=[0-9]+|max-count=[0-9]+)|--|[A-Za-z0-9_.:@^~,+][A-Za-z0-9_.:/@^~=,+-]*))*",
   "git fetch origin"
 ]

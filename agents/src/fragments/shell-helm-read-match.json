@@ -1,0 +1,16 @@
+[
+  "helm version",
+  "helm version *",
+  "helm template *",
+  "helm lint *",
+  "helm list",
+  "helm list *",
+  "helm status *",
+  "helm history *",
+  "flux get *",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks helm list",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks helm list *",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks helm status *",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks helm history *",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux get *"
+]

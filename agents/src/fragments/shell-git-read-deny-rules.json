@@ -1,0 +1,10 @@
+[
+  {
+    "capability": "shell",
+    "match": [
+      "git grep *-O*",
+      "git grep *--open-files-in-pager*"
+    ],
+    "effect": "deny"
+  }
+]

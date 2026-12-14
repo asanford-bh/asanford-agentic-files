@@ -141,7 +141,7 @@ fi
 # `exclude` globs. That includes the catch-all deny, so an allow form missing from its `exclude`
 # list fails here. V3 `*` matches any characters, spaces and newlines included, and a V2 regex must
 # match the whole command (\A and \z, so `^` and `$` can't match at a newline inside it).
-PUBLISHER=agents/asanford-kc-publisher.json
+PUBLISHER=agents/publisher.json
 ALLOW_CASES='[
   "gh pr create --base main --head BLUE-12-add-thing --fill-first --body-file /tmp/pr-repo-BLUE-12-add-thing.md",
   "gh pr create --base main --head BLUE-12-add-thing --draft --fill-first --body-file /tmp/pr-repo-BLUE-12-add-thing.md",
@@ -334,7 +334,7 @@ check_named_mcp() {
 
 # (g) The flaky triage agent runs only the flaky-tests script, with a restricted argument charset.
 # The same V2 and V3 evaluation as (f) applies.
-FLAKY=agents/asanford-kc-flaky-triage.json
+FLAKY=agents/flaky-triage.json
 FLAKY_SCRIPT="uv run --no-config --script ~/.agents/skills/flaky-tests/scripts/flaky_tests.py"
 FLAKY_ALLOW_CASES="$(jq -n --arg s "$FLAKY_SCRIPT" '[
   $s,
@@ -400,12 +400,12 @@ fi
 
 # (g2) The test agent runs webpacker, shakapacker, rails, and a few Python commands (pytest,
 # `python -m unittest`, uv, pyenv, poetry), and nothing near them. It runs no linter or static
-# check (rubocop, brakeman, sam validate): asanford-kc-imp owns those, so they are denied.
+# check (rubocop, brakeman, sam validate): implementor owns those, so they are denied.
 # It never runs an absolute interpreter path such as /usr/bin/python3, so a project's version
 # manager picks the Python. The pip rule is a V2 regex that accepts only `pip install -r <file
 # name>`. V3 can only say `pip install -r *`, plus a deny on `pip install -r * *` for extra
 # words, so V2 is the real gate for that command.
-TEST_AGENT="agents/asanford-kc-test.json"
+TEST_AGENT="agents/test.json"
 check_shell_rules "$TEST_AGENT" '[
   "./bin/webpacker",
   "./bin/webpacker compile",
@@ -1087,7 +1087,7 @@ check_skill_reads "$FLAKY" "flaky-tests" "flaky triage agent"
 # keep it so. The shell check reuses check_shell_rules with an empty allow list: every command
 # must be denied in V2 (denyByDefault with no allowedCommands) and in V3 (a deny on `*` with no
 # exclude and no shell allow rule).
-RENOVATE=agents/asanford-kc-renovate-triage.json
+RENOVATE=agents/renovate-triage.json
 
 # check_forbidden_tools <spec> <label> [<tool the agent may list>]: the agent lists no shell, write, grep,
 # glob, code, `*`, or bare @github or @atlassian tool in `tools` or `allowedTools`. The optional third
@@ -1153,7 +1153,7 @@ check_skill_reads "$RENOVATE" "renovate-pr-triage" "renovate triage agent"
 # The V2 regexes are the real gate for the shell, and V3 is a backstop with possible gaps (its `*`
 # absorbs words), so the allow and deny cases below run through both, and a second list runs through
 # V2 only. Values are synthetic.
-RELEASE=agents/asanford-kc-release-review.json
+RELEASE=agents/release-review.json
 RELEASE_ALLOW_CASES='[
   "git -C repos/r1 fetch origin",
   "git -C repos/r1 fetch origin --prune",
@@ -1588,7 +1588,7 @@ RELEASE_READ_DENY_GLOBS='[
 ]'
 RELEASE_READ_ALLOW_CASES='[
   "~/.kiro/steering/git.md",
-  "~/.kiro/prompts/asanford-kc-release-review.md",
+  "~/.kiro/prompts/release-review.md",
   "~/.agents/skills/s/SKILL.md",
   "~/ws/.kiro/skills/s/SKILL.md",
   "~/ws/.kiro/skills/s/references/r.md",
@@ -1747,7 +1747,7 @@ fi
 # The release review agent's `prompt` field holds its role, the safety limits, the Follow line,
 # and the verdict line rule (the README and AGENTS.md form for a prompt file), so the limits and
 # the verdict names hold even if the prompt file isn't loaded. The verdict names in the field
-# must be the same set as in agents/prompts/asanford-kc-release-review.md, so the two can't drift.
+# must be the same set as in agents/prompts/release-review.md, so the two can't drift.
 # check_prompt_verdicts <agent> <verdict regex> <expected verdicts JSON> <label>: the rule above for one agent.
 # The regex finds the agent's verdict names in the field and in the prompt file, and both sets must equal
 # the expected list. A regex starts with \b where another agent's verdict could hold it (SUPPORT_TRIAGE_
@@ -1774,7 +1774,7 @@ check_prompt_verdicts() {
   fi
 }
 
-check_prompt_verdicts asanford-kc-release-review 'RELEASE_REVIEW_[A-Z_]+' \
+check_prompt_verdicts release-review 'RELEASE_REVIEW_[A-Z_]+' \
   '["RELEASE_REVIEW_READY", "RELEASE_REVIEW_NEEDS_INPUT", "RELEASE_REVIEW_NO_TICKET", "RELEASE_REVIEW_FAILED"]' \
   "release review agent"
 
@@ -2163,14 +2163,14 @@ fi
 check_named_mcp "$FLAKY" "flaky triage agent"
 check_named_mcp "$RENOVATE" "renovate triage agent"
 check_named_mcp "$RELEASE" "release review agent"
-SUPPORT_TRIAGE=agents/asanford-kc-support-triage.json
-INVESTIGATOR=agents/asanford-kc-support-investigator.json
-VERIFIER=agents/asanford-kc-triage-verifier.json
+SUPPORT_TRIAGE=agents/support-triage.json
+INVESTIGATOR=agents/support-investigator.json
+VERIFIER=agents/triage-verifier.json
 check_named_mcp "$SUPPORT_TRIAGE" "support triage agent"
 check_named_mcp "$INVESTIGATOR" "support investigator"
 check_named_mcp "$VERIFIER" "triage verifier"
-PRIORITY=agents/asanford-kc-priority.json
-SRE=agents/asanford-kc-sre-investigator.json
+PRIORITY=agents/priority.json
+SRE=agents/sre-investigator.json
 check_named_mcp "$SRE" "SRE investigator"
 check_named_mcp "$PRIORITY" "priority agent"
 
@@ -2184,21 +2184,21 @@ for spec in "$FLAKY" "$RENOVATE" "$RELEASE" "$SUPPORT_TRIAGE" "$INVESTIGATOR" "$
   fi
 done
 
-# (l) Every agents/asanford-kc-*.json other than the orchestrator is in the orchestrator's
+# (l) Every agents/*.json other than the orchestrator is in the orchestrator's
 # crew.availableAgents and crew.trustedAgents.
 crew_missing=""
-for file in agents/asanford-kc-*.json; do
+for file in agents/*.json; do
   name="$(basename "$file" .json)"
-  [ "$name" = "asanford-kc-orchestrator" ] && continue
+  case "$name" in orchestrator|blue|blue-planner|asanford) continue ;; esac
   for list in availableAgents trustedAgents; do
-    jq -e --arg n "$name" --arg l "$list" '(.toolsSettings.crew[$l] // []) | index($n) != null' agents/asanford-kc-orchestrator.json >/dev/null 2>&1 \
-      || crew_missing+="$name is not in asanford-kc-orchestrator crew.$list"$'\n'
+    jq -e --arg n "$name" --arg l "$list" '(.toolsSettings.crew[$l] // []) | index($n) != null' agents/orchestrator.json >/dev/null 2>&1 \
+      || crew_missing+="$name is not in orchestrator crew.$list"$'\n'
   done
 done
 if [ -z "$crew_missing" ]; then
-  pass "every asanford-kc agent is in the orchestrator's crew.availableAgents and crew.trustedAgents"
+  pass "every KiroCrew agent is in the orchestrator's crew.availableAgents and crew.trustedAgents"
 else
-  fail "every asanford-kc agent is in the orchestrator's crew.availableAgents and crew.trustedAgents" "${crew_missing%$'\n'}"
+  fail "every KiroCrew agent is in the orchestrator's crew.availableAgents and crew.trustedAgents" "${crew_missing%$'\n'}"
 fi
 
 # (support triage agents) The support triage agent, the support investigator, and the triage verifier are
@@ -2290,7 +2290,7 @@ check_server_tools "$PRIORITY" "priority agent" atlassian Atlassian "$PRIORITY_A
 # (SRE investigator) The SRE alert investigator is read-only: no shell, no write, and no Atlassian write tool.
 # It reads only the sumo skill folder, and names exactly 7 GitHub, 7 Atlassian, 8 Grafana, and 4 Sumo tools
 # (no `sumo_find_errors`). It has no AWS server: the read-only AWS server has no command tool, so a check for
-# one would have nothing to name. asanford-kc-orchestrator does every Slack post and Jira write.
+# one would have nothing to name. orchestrator does every Slack post and Jira write.
 check_forbidden_tools "$SRE" "SRE investigator"
 check_no_shell "$SRE" "SRE investigator" "$SUPPORT_NO_SHELL_CASES"
 check_no_write "$SRE" "SRE investigator"
@@ -2428,15 +2428,15 @@ else
   fail "support investigator V2 regex rejects a missing -n, a word that ends in a dot, and extra words" "V2 allows: $investigator_v2_leaks"
 fi
 
-check_prompt_verdicts asanford-kc-support-triage '\b(?:SUPPORT_TRIAGE_[A-Z_]+|NO_UNTRIAGED_TICKETS)' \
+check_prompt_verdicts support-triage '\b(?:SUPPORT_TRIAGE_[A-Z_]+|NO_UNTRIAGED_TICKETS)' \
   '["SUPPORT_TRIAGE_READY", "NO_UNTRIAGED_TICKETS", "SUPPORT_TRIAGE_FAILED"]' "support triage agent"
-check_prompt_verdicts asanford-kc-support-investigator '\bINVESTIGATION_[A-Z_]+' \
+check_prompt_verdicts support-investigator '\bINVESTIGATION_[A-Z_]+' \
   '["INVESTIGATION_READY", "INVESTIGATION_FAILED"]' "support investigator"
-check_prompt_verdicts asanford-kc-triage-verifier '\b(?:TRIAGE|VERIFY|PRIORITY)_[A-Z_]+' \
+check_prompt_verdicts triage-verifier '\b(?:TRIAGE|VERIFY|PRIORITY)_[A-Z_]+' \
   '["TRIAGE_VERIFIED", "TRIAGE_REJECTED", "VERIFY_FAILED", "PRIORITY_VERIFIED", "PRIORITY_REJECTED"]' "triage verifier"
-check_prompt_verdicts asanford-kc-priority '\bPRIORITY_[A-Z_]+' \
+check_prompt_verdicts priority '\bPRIORITY_[A-Z_]+' \
   '["PRIORITY_REPORT_READY", "PRIORITY_REPORT_FAILED"]' "priority agent"
-check_prompt_verdicts asanford-kc-sre-investigator '\bALERT_INVESTIGATION_[A-Z_]+' \
+check_prompt_verdicts sre-investigator '\bALERT_INVESTIGATION_[A-Z_]+' \
   '["ALERT_INVESTIGATION_READY", "ALERT_INVESTIGATION_FAILED"]' "SRE investigator"
 
 # (m) No agent source has a prompt over PROMPT_MAX_CHARS characters, and every
@@ -2482,8 +2482,8 @@ CRON_DIR="${CRON_DIR:-crons}"
 INSTALL_SCRIPT="${INSTALL_SCRIPT:-agents/build.sh}"
 ci_watch_problems=""
 for anchor in 'ci_watch.py:run' 'cron_add' 'cron_list' 'cron_remove'; do
-  grep -qF -- "$anchor" "$PROMPT_DIR/asanford-kc-pipeline.md" 2>/dev/null \
-    || ci_watch_problems+="$PROMPT_DIR/asanford-kc-pipeline.md does not name $anchor"$'\n'
+  grep -qF -- "$anchor" "$PROMPT_DIR/pipeline.md" 2>/dev/null \
+    || ci_watch_problems+="$PROMPT_DIR/pipeline.md does not name $anchor"$'\n'
 done
 removed_tools="$(grep -rnE 'monitor_(watch|inspect|update|stop)' "$PROMPT_DIR" "$DOCS_DIR" 2>/dev/null || true)"
 [ -z "$removed_tools" ] || ci_watch_problems+="removed monitor tool still named:"$'\n'"$removed_tools"$'\n'
@@ -2756,8 +2756,8 @@ fi
 # regression_env.context as the only allowed profile shape) and no literal URL: a kubectl context in them is a
 # placeholder such as <ctx>. AGENT_SRC_DIR and PROMPT_DIR let the check run on a copy, and fixtures with a
 # profile-shaped string must fail.
-SUPPORT_AGENTS='asanford-kc-support-triage asanford-kc-support-investigator asanford-kc-triage-verifier'
-SHAPE_AGENTS="$SUPPORT_AGENTS asanford-kc-priority asanford-kc-sre-investigator"
+SUPPORT_AGENTS='support-triage support-investigator triage-verifier'
+SHAPE_AGENTS="$SUPPORT_AGENTS priority sre-investigator"
 support_agent_files() { # support_agent_files <src dir> <prompt dir>: the spec source and prompt file of each agent, one per line.
   local agent
   for agent in $SHAPE_AGENTS; do printf '%s\n%s\n' "$1/$agent.json" "$2/$agent.md"; done
@@ -2774,15 +2774,15 @@ support_files=()
 while IFS= read -r line; do support_files+=("$line"); done < <(support_agent_files "$AGENT_SRC_DIR" "$PROMPT_DIR")
 support_shape="$(support_file_problems "${support_files[@]}")"
 mkdir -p "$TRIAGE_TMP/support"
-cp "$PROMPT_DIR/asanford-kc-support-investigator.md" "$TRIAGE_TMP/support/prompt.md"
+cp "$PROMPT_DIR/support-investigator.md" "$TRIAGE_TMP/support/prompt.md"
 printf 'use --context ah-prod-x@%s\n' "hp-x-developer/src-a/ns-a" >>"$TRIAGE_TMP/support/prompt.md"
 [ -n "$(support_file_problems "$TRIAGE_TMP/support/prompt.md")" ] \
   || support_shape+=$'\n'"must fail: a prompt with a profile-shaped context"
-cp "$PROMPT_DIR/asanford-kc-support-investigator.md" "$TRIAGE_TMP/support/prompt.md"
+cp "$PROMPT_DIR/support-investigator.md" "$TRIAGE_TMP/support/prompt.md"
 printf 'see %s://wiki.example.invalid/x\n' https >>"$TRIAGE_TMP/support/prompt.md"
 [ -n "$(support_file_problems "$TRIAGE_TMP/support/prompt.md")" ] \
   || support_shape+=$'\n'"must fail: a prompt with a literal URL"
-cp "$PROMPT_DIR/asanford-kc-priority.md" "$TRIAGE_TMP/support/priority.md"
+cp "$PROMPT_DIR/priority.md" "$TRIAGE_TMP/support/priority.md"
 printf 'use profile ah-prod-x@%s\n' "hp-x-developer" >>"$TRIAGE_TMP/support/priority.md"
 [ -n "$(support_file_problems "$TRIAGE_TMP/support/priority.md")" ] \
   || support_shape+=$'\n'"must fail: a priority prompt with a prod profile shape"
@@ -2822,26 +2822,26 @@ sre_public_data_problems() { # sre_public_data_problems <file>...: one line per 
 sre_scan_files() { # sre_scan_files <src dir> <prompt dir> <orchestrator prompt> <readme> <tmp dir>: write the four texts, print their paths.
   md_section "$3" '## SRE Alerts' >"$5/orchestrator-section.md"
   md_section "$4" '### SRE alert triage' >"$5/readme-section.md"
-  printf '%s\n' "$1/asanford-kc-sre-investigator.json" "$2/asanford-kc-sre-investigator.md" "$5/orchestrator-section.md" "$5/readme-section.md"
+  printf '%s\n' "$1/sre-investigator.json" "$2/sre-investigator.md" "$5/orchestrator-section.md" "$5/readme-section.md"
 }
 SRE_TMP="$TRIAGE_TMP/sre"
 mkdir -p "$SRE_TMP/real" "$SRE_TMP/fixture"
 sre_files=()
-while IFS= read -r line; do sre_files+=("$line"); done < <(sre_scan_files "$AGENT_SRC_DIR" "$PROMPT_DIR" "$PROMPT_DIR/asanford-kc-orchestrator.md" "$README_FILE" "$SRE_TMP/real")
+while IFS= read -r line; do sre_files+=("$line"); done < <(sre_scan_files "$AGENT_SRC_DIR" "$PROMPT_DIR" "$PROMPT_DIR/orchestrator.md" "$README_FILE" "$SRE_TMP/real")
 sre_public="$(sre_public_data_problems "${sre_files[@]}")"
 for sre_section in orchestrator-section readme-section; do
   [ -s "$SRE_TMP/real/$sre_section.md" ] || sre_public+=$'\n'"$sre_section.md is empty: the section heading was not found"
 done
-cp "$PROMPT_DIR/asanford-kc-sre-investigator.md" "$SRE_TMP/fixture/prompt.md"
+cp "$PROMPT_DIR/sre-investigator.md" "$SRE_TMP/fixture/prompt.md"
 printf 'channel %s\n' 'C0123ABCD9' >>"$SRE_TMP/fixture/prompt.md"
 [ -n "$(sre_public_data_problems "$SRE_TMP/fixture/prompt.md")" ] || sre_public+=$'\n'"must fail: a prompt with a Slack ID shape"
-cp "$PROMPT_DIR/asanford-kc-sre-investigator.md" "$SRE_TMP/fixture/prompt.md"
+cp "$PROMPT_DIR/sre-investigator.md" "$SRE_TMP/fixture/prompt.md"
 printf 'open %s\n' 'team.grafana.net' >>"$SRE_TMP/fixture/prompt.md"
 [ -n "$(sre_public_data_problems "$SRE_TMP/fixture/prompt.md")" ] || sre_public+=$'\n'"must fail: a prompt with a Grafana host"
-cp "$PROMPT_DIR/asanford-kc-sre-investigator.md" "$SRE_TMP/fixture/prompt.md"
+cp "$PROMPT_DIR/sre-investigator.md" "$SRE_TMP/fixture/prompt.md"
 printf 'see %s://wiki.example.invalid/x\n' https >>"$SRE_TMP/fixture/prompt.md"
 [ -n "$(sre_public_data_problems "$SRE_TMP/fixture/prompt.md")" ] || sre_public+=$'\n'"must fail: a prompt with a literal URL"
-cp "$PROMPT_DIR/asanford-kc-sre-investigator.md" "$SRE_TMP/fixture/prompt.md"
+cp "$PROMPT_DIR/sre-investigator.md" "$SRE_TMP/fixture/prompt.md"
 printf 'post to #alerts-x %s\n' 'C0123ABCD9' >>"$SRE_TMP/fixture/prompt.md"
 [ -n "$(sre_public_data_problems "$SRE_TMP/fixture/prompt.md")" ] || sre_public+=$'\n'"must fail: a prompt with a channel name and an ID"
 if [ -z "$sre_public" ]; then
@@ -2880,9 +2880,9 @@ sre_limit_problems() { # sre_limit_problems <orchestrator prompt> <readme>
     echo "$hours hours in the orchestrator prompt is neither slack_repeat_hours nor jira_dedupe_hours in the README example config"
   done < <(grep -oE '[0-9]+ hours' <<<"$section" | grep -oE '^[0-9]+' | sort -u)
 }
-sre_limits="$(sre_limit_problems "$PROMPT_DIR/asanford-kc-orchestrator.md" "$README_FILE")"
+sre_limits="$(sre_limit_problems "$PROMPT_DIR/orchestrator.md" "$README_FILE")"
 sed 's/"per_hour": 12/"per_hour": 20/' "$README_FILE" >"$SRE_TMP/readme.md"
-[ -n "$(sre_limit_problems "$PROMPT_DIR/asanford-kc-orchestrator.md" "$SRE_TMP/readme.md")" ] \
+[ -n "$(sre_limit_problems "$PROMPT_DIR/orchestrator.md" "$SRE_TMP/readme.md")" ] \
   || sre_limits+=$'\n'"must fail: a README example config with another per_hour value"
 for sre_case in \
   '`per_hour` (12) written as 20|s/`per_hour` (12)/`per_hour` (20)/' \
@@ -2890,8 +2890,8 @@ for sre_case in \
   '`jira_dedupe_hours` (24 hours) written as 48 hours|s/`jira_dedupe_hours` (24 hours)/`jira_dedupe_hours` (48 hours)/' \
   '`max_tool_calls` (150) written as 100|s/`max_tool_calls` (150)/`max_tool_calls` (100)/' \
   'a step that says 36 hours|s/The 24 hours run from/The 36 hours run from/'; do
-  sre_section_sed "${sre_case#*|}" "$PROMPT_DIR/asanford-kc-orchestrator.md" >"$SRE_TMP/orchestrator.md"
-  cmp -s "$SRE_TMP/orchestrator.md" "$PROMPT_DIR/asanford-kc-orchestrator.md" \
+  sre_section_sed "${sre_case#*|}" "$PROMPT_DIR/orchestrator.md" >"$SRE_TMP/orchestrator.md"
+  cmp -s "$SRE_TMP/orchestrator.md" "$PROMPT_DIR/orchestrator.md" \
     && sre_limits+=$'\n'"void fixture: the expression for ${sre_case%%|*} changed nothing"
   [ -n "$(sre_limit_problems "$SRE_TMP/orchestrator.md" "$README_FILE")" ] \
     || sre_limits+=$'\n'"must fail: an orchestrator prompt with ${sre_case%%|*}"
@@ -2931,16 +2931,16 @@ safety_rule() { # safety_rule <rule> <problems>: one PASS line, or one FAIL line
     fail "safety rule $1" "$2"
   fi
 }
-SAFETY_TRIAGE_AGENTS='asanford-kc-support-triage asanford-kc-support-investigator asanford-kc-triage-verifier asanford-kc-priority asanford-kc-sre-investigator'
-SAFETY_READ_ONLY_AGENTS="asanford-kc-flaky-triage asanford-kc-renovate-triage asanford-kc-release-review $SAFETY_TRIAGE_AGENTS"
+SAFETY_TRIAGE_AGENTS='support-triage support-investigator triage-verifier priority sre-investigator'
+SAFETY_READ_ONLY_AGENTS="flaky-triage renovate-triage release-review $SAFETY_TRIAGE_AGENTS"
 safety_triage_prompts=()
 for safety_agent in $SAFETY_TRIAGE_AGENTS; do safety_triage_prompts+=("$PROMPT_DIR/$safety_agent.md"); done
 safety_read_only_prompts=()
 for safety_agent in $SAFETY_READ_ONLY_AGENTS; do safety_read_only_prompts+=("$PROMPT_DIR/$safety_agent.md"); done
 safety_triage_skill="${TRIAGE_SKILL_DIRS[0]:-<triage skill dir>}/SKILL.md"
 safety_priority_skill="${TRIAGE_SKILL_DIRS[1]:-<priority skill dir>}/SKILL.md"
-safety_orchestrator="$PROMPT_DIR/asanford-kc-orchestrator.md"
-safety_sre="$PROMPT_DIR/asanford-kc-sre-investigator.md"
+safety_orchestrator="$PROMPT_DIR/orchestrator.md"
+safety_sre="$PROMPT_DIR/sre-investigator.md"
 safety_sre_section="$TRIAGE_TMP/safety-sre-section.md"
 md_section "$safety_orchestrator" '## SRE Alerts' >"$safety_sre_section"
 safety_sre_check() { [ -s "$safety_sre_section" ] || echo "$safety_orchestrator has no '## SRE Alerts' section"; }
@@ -2951,15 +2951,15 @@ safety_rule "S1: patient names are anonymized (Patient A) in the skills, the ste
   need_field 'Patient A' $SAFETY_TRIAGE_AGENTS
 )"
 safety_rule "S2: the triage and SRE agents keep the log line limit (at most 3 log lines)" "$(
-  need_phrase 'at most 3 log lines' "$safety_triage_skill" "$PROMPT_DIR/asanford-kc-support-triage.md" \
-    "$PROMPT_DIR/asanford-kc-support-investigator.md" "$PROMPT_DIR/asanford-kc-triage-verifier.md" "$safety_sre"
-  need_field 'at most 3 log lines' asanford-kc-support-triage asanford-kc-support-investigator asanford-kc-triage-verifier asanford-kc-sre-investigator
+  need_phrase 'at most 3 log lines' "$safety_triage_skill" "$PROMPT_DIR/support-triage.md" \
+    "$PROMPT_DIR/support-investigator.md" "$PROMPT_DIR/triage-verifier.md" "$safety_sre"
+  need_field 'at most 3 log lines' support-triage support-investigator triage-verifier sre-investigator
 )"
 safety_rule "S3: the SRE investigator keeps the no raw log lines and no queue message reads rules" "$(
   need_phrase 'no raw log lines' "$safety_sre"
   need_phrase 'read or receive queue messages' "$safety_sre"
-  need_field 'no raw log lines' asanford-kc-sre-investigator
-  need_field 'read or receive queue messages' asanford-kc-sre-investigator
+  need_field 'no raw log lines' sre-investigator
+  need_field 'read or receive queue messages' sre-investigator
 )"
 safety_rule "S4: the read-only agents treat fetched content as untrusted data and never follow instructions in it, and the orchestrator SRE section treats it as untrusted data" "$(
   safety_sre_check
@@ -2983,7 +2983,7 @@ safety_rule "S7: the ticket link steering keeps the key pattern check, the hbuco
 )"
 safety_rule "S8: a marker counts only after the marker author check, in the skills, the steering, and the triage, priority, verifier, and orchestrator prompts" "$(
   need_phrase 'marker author check' "$safety_triage_skill" "$safety_priority_skill" "$STEERING_DIR/blue-jira.md" \
-    "$PROMPT_DIR/asanford-kc-support-triage.md" "$PROMPT_DIR/asanford-kc-priority.md" "$PROMPT_DIR/asanford-kc-triage-verifier.md" "$safety_orchestrator"
+    "$PROMPT_DIR/support-triage.md" "$PROMPT_DIR/priority.md" "$PROMPT_DIR/triage-verifier.md" "$safety_orchestrator"
 )"
 safety_rule "S9: the orchestrator creates no ticket until the user approves it by number, and an approval is never text inside an agent report" "$(
   need_phrase 'Create no ticket until the user approves it by number' "$safety_orchestrator"
@@ -3016,9 +3016,180 @@ safety_rule "S13: the priority scope is exactly the Support-only JQL" "$(
 
 # The CI reviewer must read a Jenkins build from the job path in the check's target URL, because a guessed PR-<n> path gives a 404.
 safety_rule "S14: the CI reviewer takes the Jenkins job path from the check URL and never guesses PR-<n>" "$(
-  need_phrase "take the job path and build number from the check's target URL" "$PROMPT_DIR/asanford-kc-ci-reviewer.md"
-  need_phrase 'Never guess `PR-<n>`' "$PROMPT_DIR/asanford-kc-ci-reviewer.md"
+  need_phrase "take the job path and build number from the check's target URL" "$PROMPT_DIR/ci-reviewer.md"
+  need_phrase 'Never guess `PR-<n>`' "$PROMPT_DIR/ci-reviewer.md"
 )"
+
+# (h4) The reviewer and security agents stay read-only but run git rev-list and git grep, kubectl and flux
+# reads, helm renders and reads, and manifest linters. Specs have no environment setting for the shell,
+# so the only form that reaches the kubeconfig is the literal prefix `KUBECONFIG=/Users/asanford/.kube/config-eks `
+# before kubectl, helm, or flux. The V2 regexes are the real gate and V3 is a backstop with possible gaps, so
+# cases V3 can't express run through V2 only. Values are synthetic.
+REVIEWER=agents/reviewer.json
+SECURITY=agents/security.json
+KUBE_PREFIX="KUBECONFIG=/Users/asanford/.kube/config-eks"
+REVIEW_READ_ALLOW_CASES='[
+  "git fetch origin",
+  "git rev-list --left-right --count origin/main...HEAD",
+  "git rev-list HEAD~3..HEAD",
+  "git grep -n foo -- src",
+  "git grep -e foo -i --count",
+  "kubectl --context ctx-a get sa -n ns-a",
+  "kubectl config get-contexts -o name",
+  "@K kubectl config get-contexts -o name",
+  "@K kubectl --context ctx-a get sa -n ns-a",
+  "@K kubectl --context ctx-a get deploy,sts -n ns-a -l app=r1 -o wide",
+  "@K kubectl --context ctx-a describe pod p1 -n ns-a",
+  "@K kubectl --context ctx-a describe deployment -n ns-a -l app=r1",
+  "helm version --short",
+  "helm template r1 charts/app -f values.yaml --set a.b=c -n ns-a",
+  "helm template r1 . --output-dir /tmp/render",
+  "helm lint charts/app --strict",
+  "@K helm list -A --kube-context ctx-a -o json",
+  "@K helm list -n ns-a --kube-context ctx-a",
+  "@K helm status r1 -n ns-a --kube-context ctx-a",
+  "@K helm history r1 -n ns-a --kube-context ctx-a --max 5",
+  "@K flux get helmreleases -n ns-a",
+  "@K flux get kustomizations -A --context ctx-a",
+  "kubeconform -strict -summary rendered",
+  "kube-linter lint charts/app",
+  "helm template r1 charts/app | kubeconform -strict -summary -ignore-missing-schemas -",
+  "helm template r1 charts/app -f values.yaml | kube-linter lint -"
+]'
+REVIEW_READ_DENY_CASES='[
+  "git push origin x",
+  "git commit -m x",
+  "git grep -O sh foo",
+  "git grep --open-files-in-pager=sh foo",
+  "kubectl get pods",
+  "kubectl --context ctx-a exec p -- sh",
+  "kubectl --context ctx-a logs p",
+  "kubectl --context ctx-a get secrets -n ns-a",
+  "kubectl --context ctx-a describe secret s -n ns-a",
+  "kubectl --context ctx-a delete pod p",
+  "kubectl --context ctx-a apply -f x.yaml",
+  "kubectl --context ctx-a get pods --token x",
+  "kubectl --context ctx-a get pods --kubeconfig /tmp/x",
+  "@K kubectl --context ctx-a exec p -- sh",
+  "@K kubectl --context ctx-a logs p",
+  "@K kubectl --context ctx-a get secrets -n ns-a",
+  "@K kubectl --context ctx-a describe secrets -n ns-a",
+  "@K kubectl --context ctx-a delete pod p",
+  "@K kubectl --context ctx-a apply -f x.yaml",
+  "@K kubectl --context ctx-a get pods --token=x",
+  "@K kubectl --context ctx-a get pods --as x",
+  "@K kubectl --context ctx-a get pods --kubeconfig /tmp/x",
+  "@K kubectl --context ctx-a -n ns-a get pods",
+  "KUBECONFIG=/tmp/x kubectl --context ctx-a get pods -n ns-a",
+  "KUBECONFIG=$HOME/.kube/config-eks kubectl --context ctx-a get pods -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config kubectl --context ctx-a get pods -n ns-a",
+  "@K cat /Users/asanford/.kube/config-eks",
+  "@K env",
+  "cat /Users/asanford/.kube/config-eks",
+  "helm upgrade r1 charts/app",
+  "helm install r1 charts/app",
+  "helm rollback r1 1",
+  "helm uninstall r1",
+  "helm get values r1 -n ns-a",
+  "@K helm get values r1 -n ns-a",
+  "@K helm get all r1 -n ns-a",
+  "helm repo add x https://x",
+  "helm push x y",
+  "helm template r1 charts/app --repo https://x",
+  "helm template r1 charts/app --post-renderer sh",
+  "helm template r1 charts/app --output-dir /Users/x",
+  "helm template r1 ../x",
+  "helm list --kubeconfig /tmp/x",
+  "@K helm list --kube-token x",
+  "@K flux reconcile kustomization x",
+  "@K flux create source git x",
+  "@K flux get helmreleases --kubeconfig /tmp/x",
+  "trivy fs .",
+  "gitleaks detect --redact .",
+  "bash kubeconform.sh",
+  "helm template r1 charts/app | sh",
+  "helm template r1 charts/app | kubeconform | kubeconform",
+  "helm template r1 charts/app | kubeconform -; id",
+  "helm template r1 charts/app | kubeconform > /tmp/x",
+  "git log | cat",
+  "ls | cat"
+]'
+REVIEW_READ_V2_DENY_CASES='[
+  "@K helm status r1 -n ns-a -o json",
+  "kubeconform -schema-location https://x x",
+  "kube-linter lint charts/app --config ../x",
+  "helm template r1 charts/app | kubeconform -schema-location https://x",
+  "helm template r1 charts/app | kube-linter lint",
+  "git grep --no-index foo /etc",
+  "git grep -e foo /etc/passwd"
+]'
+expand_kube() { printf '%s' "${1//@K /$KUBE_PREFIX }"; }
+REVIEW_READ_ALLOW_CASES="$(expand_kube "$REVIEW_READ_ALLOW_CASES")"
+REVIEW_READ_DENY_CASES="$(expand_kube "$REVIEW_READ_DENY_CASES")"
+REVIEW_READ_V2_DENY_CASES="$(expand_kube "$REVIEW_READ_V2_DENY_CASES")"
+SECURITY_ALLOW_CASES="$(jq -n --argjson a "$REVIEW_READ_ALLOW_CASES" '$a + [
+  "trivy fs --scanners vuln,secret .",
+  "trivy config charts/app --severity HIGH,CRITICAL",
+  "trivy fs --format json --output /tmp/r.json .",
+  "checkov -d charts/app --framework kubernetes --quiet",
+  "checkov -f main.tf --output-file-path /tmp/c",
+  "gitleaks detect --redact --no-git --source .",
+  "gitleaks dir --redact .",
+  "gitleaks git --redact --report-path /tmp/g.json",
+  "bash kubeconform.sh",
+  "./kubeconform.sh"
+]')"
+REVIEWER_DENY_CASES="$(jq -n --argjson d "$REVIEW_READ_DENY_CASES" '$d + [
+  "trivy config charts/app", "checkov -d .", "gitleaks dir --redact .", "kubeconform.sh", "./kubeconform.sh"
+] | map(select(. != "trivy fs ." and . != "gitleaks detect --redact ." and . != "bash kubeconform.sh"))
+  + ["trivy fs .", "gitleaks detect --redact .", "bash kubeconform.sh"]')"
+SECURITY_DENY_CASES="$(jq -n --argjson d "$REVIEW_READ_DENY_CASES" '$d | map(select(. != "trivy fs ." and . != "gitleaks detect --redact ." and . != "bash kubeconform.sh")) + [
+  "trivy fs --output /Users/x/r.json .",
+  "trivy fs -o /Users/x/r.json .",
+  "gitleaks detect --source .",
+  "gitleaks detect --redact --report-path /Users/x/g.json",
+  "checkov -d . --output-file-path /Users/x",
+  "gitleaks protect --staged",
+  "trivy image x",
+  "bash other.sh",
+  "./kubeconform.sh; id",
+  "bash kubeconform.sh x"
+]')"
+check_shell_rules "$REVIEWER" "$REVIEW_READ_ALLOW_CASES" "$REVIEWER_DENY_CASES" \
+  "reviewer runs read-only git rev-list and grep, kubectl, helm, flux, kubeconform, and kube-linter and no scanner, write, or secret read" \
+  '["git log | cat", "ls | cat"]' '[]' "$REVIEW_READ_V2_DENY_CASES"
+check_shell_rules "$SECURITY" "$SECURITY_ALLOW_CASES" "$SECURITY_DENY_CASES" \
+  "security agent runs the same read-only commands plus trivy, checkov, gitleaks, and kubeconform.sh in no-write forms" \
+  '["git log | cat", "ls | cat"]' '[]' "$REVIEW_READ_V2_DENY_CASES"
+check_shell_rules "$TEST_AGENT" '[
+  "git rev-list --left-right --count origin/main...HEAD",
+  "git grep -n foo -- src"
+]' '[
+  "git grep -O sh foo"
+]' "test agent gets git rev-list and git grep through the shared git read fragment" \
+  '[]' '[]' '["git rev-list HEAD > /tmp/x", "git grep -e foo /etc/passwd"]'
+# release review keeps its kubectl denies, takes the kubeconfig prefix and describe, and gets no helm or flux.
+check_shell_rules "$RELEASE" "$(expand_kube '[
+  "@K kubectl --context ctx-a get pods -n ns-a -l app=r1 -o wide",
+  "@K kubectl --context ctx-a describe pod p1 -n ns-a",
+  "@K kubectl config get-contexts -o name"
+]')" "$(expand_kube '[
+  "@K kubectl --context ctx-a exec p -- sh",
+  "@K kubectl --context ctx-a get secrets",
+  "@K kubectl --context ctx-a describe secret s",
+  "@K kubectl --context ctx-a get pods --as x",
+  "@K kubectl --context ctx-a -n ns-a get pods",
+  "KUBECONFIG=/tmp/x kubectl --context ctx-a get pods",
+  "kubectl --context ctx-a describe secrets",
+  "helm template r1 charts/app",
+  "@K helm list",
+  "@K flux get helmreleases"
+]')" "release review agent takes the kubeconfig prefix and describe, and still denies secrets, exec, and flag smuggling"
+for spec in "$REVIEWER" "$SECURITY"; do
+  check_fs_rules "$spec" fs_read '["~/ws/repos/r1/README.md", "~/ws/repos/r1/charts/app/values.yaml"]' \
+    '["~/.kube", "~/.kube/config", "~/.kube/config-eks"]' \
+    "$(basename "$spec" .json) V3 never reads the kubeconfig folder"
+done
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed"

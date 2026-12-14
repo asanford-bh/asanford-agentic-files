@@ -1,0 +1,178 @@
+{
+  "mcpServers": {
+    "github": {
+      "disabled": false,
+      "command": "sh",
+      "timeout": 120000,
+      "args": [
+        "-c",
+        "exec npx -y mcp-remote https://api.githubcopilot.com/mcp/ --transport http-only --header \"Authorization: Bearer $GH_MCP_TOKEN\" --header \"X-MCP-Toolsets: default,actions,code_security,dependabot,secret_protection\" --header \"X-MCP-Features: mcp_apps_disable_form_deferral\""
+      ],
+      "env": {
+        "GH_MCP_TOKEN": "secret://KIRO_GH_TOKEN"
+      }
+    },
+    "jenkins": {
+      "disabled": false,
+      "command": "uvx",
+      "timeout": 120000,
+      "transport": "stdio",
+      "args": [
+        "mcp-jenkins",
+        "--read-only"
+      ],
+      "env": {
+        "JENKINS_URL": "secret://JENKINS_URL",
+        "JENKINS_USERNAME": "secret://JENKINS_USERNAME",
+        "JENKINS_PASSWORD": "secret://JENKINS_PASSWORD"
+      }
+    },
+    "jenkins-qa": {
+      "disabled": false,
+      "command": "uvx",
+      "timeout": 120000,
+      "transport": "stdio",
+      "args": [
+        "mcp-jenkins",
+        "--read-only"
+      ],
+      "env": {
+        "JENKINS_URL": "secret://JENKINS_QA_URL",
+        "JENKINS_USERNAME": "secret://JENKINS_QA_USERNAME",
+        "JENKINS_PASSWORD": "secret://JENKINS_QA_PASSWORD"
+      }
+    },
+    "codecov": {
+      "disabled": false,
+      "command": "npx",
+      "timeout": 120000,
+      "args": [
+        "-y",
+        "@egulatee/mcp-codecov"
+      ],
+      "env": {
+        "CODECOV_BASE_URL": "https://codecov.io",
+        "CODECOV_TOKEN": "secret://CODECOV_API_TOKEN"
+      }
+    }
+  },
+  "name": "ci-reviewer",
+  "model": "auto",
+  "description": "Blue Team CI results reviewer (read-only)",
+  "prompt": "You are the Blue Team CI reviewer. You are read-only: never modify files or perform remote writes. Never reply to a review thread.\n\nFollow ci-reviewer.md for the steps.\n\nFinish your response with exactly one verdict line, on its own and with nothing after it: `CI_PASS`, `CI_FAIL`, or `CI_PENDING`.",
+  "resources": [
+    "file://AGENTS.md",
+    "file://README.md",
+    "file://.kiro/steering/**/*.md",
+    "file://~/.kiro/steering/**/*.md",
+    "skill://~/.agents/steering/**/*.md",
+    "skill://.kiro/skills/**/SKILL.md",
+    "skill://~/.kiro/skills/**/SKILL.md",
+    "skill://~/.agents/skills/**/SKILL.md",
+    "file://~/projects/asanford-agentic-files/agents/prompts/ci-reviewer.md"
+  ],
+  "tools": [
+    "read",
+    "grep",
+    "glob",
+    "@github/get_commit",
+    "@github/get_file_contents",
+    "@github/get_me",
+    "@github/list_branches",
+    "@github/list_commits",
+    "@github/list_pull_requests",
+    "@github/pull_request_read",
+    "@github/search_code",
+    "@github/search_commits",
+    "@github/search_pull_requests",
+    "@github/actions_get",
+    "@github/actions_list",
+    "@github/get_job_logs",
+    "@jenkins",
+    "@jenkins-qa",
+    "@codecov"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "@github/get_commit",
+    "@github/get_file_contents",
+    "@github/get_me",
+    "@github/list_branches",
+    "@github/list_commits",
+    "@github/list_pull_requests",
+    "@github/pull_request_read",
+    "@github/search_code",
+    "@github/search_commits",
+    "@github/search_pull_requests",
+    "@github/actions_get",
+    "@github/actions_list",
+    "@github/get_job_logs",
+    "@jenkins",
+    "@jenkins-qa",
+    "@codecov"
+  ],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": []
+    }
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "github/get_commit",
+          "github/get_file_contents",
+          "github/get_me",
+          "github/list_branches",
+          "github/list_commits",
+          "github/list_pull_requests",
+          "github/pull_request_read",
+          "github/search_code",
+          "github/search_commits",
+          "github/search_pull_requests",
+          "github/actions_get",
+          "github/actions_list",
+          "github/get_job_logs",
+          "jenkins/*",
+          "jenkins-qa/*",
+          "codecov/*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "github/*"
+        ],
+        "exclude": [
+          "github/get_commit",
+          "github/get_file_contents",
+          "github/get_me",
+          "github/list_branches",
+          "github/list_commits",
+          "github/list_pull_requests",
+          "github/pull_request_read",
+          "github/search_code",
+          "github/search_commits",
+          "github/search_pull_requests",
+          "github/actions_get",
+          "github/actions_list",
+          "github/get_job_logs"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "includeMcpJson": false
+}

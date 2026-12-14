@@ -2,7 +2,7 @@
 
 Agentic configuration for Kiro CLI and KiroCrew: steering files, agent specs, skills, and crons.
 
-> Based on [`bholland-bh/brad-agentic-files`](https://github.com/bholland-bh/brad-agentic-files) by Brad Holland. The agent layout, build script, install script, and most steering and skills come from that repo. This copy renames the agents to `asanford-kc-*`, uses the `auto` model for most agents, lowers the retry limits, and drops the Codecov and ScaleOps MCP servers.
+> Based on [`bholland-bh/brad-agentic-files`](https://github.com/bholland-bh/brad-agentic-files) by Brad Holland. The agent layout, build script, install script, and most steering and skills come from that repo. This copy renames the agents to `*`, uses the `auto` model for most agents, lowers the retry limits, and drops the Codecov and ScaleOps MCP servers.
 
 ## agent setup
 
@@ -39,44 +39,44 @@ The build fails on an unknown fragment, and on any `agents/*.json` file that has
 
 | Agent | Model | Role |
 | -- | -- | -- |
-| `blue` | `auto` | Plain Kiro CLI agent, not a KiroCrew agent. Full access by the user's decision: all tools and commands, read and write under `~/**`, and no deny rule in V2 or V3. Works directly with the user and never delegates. Same MCP servers as `asanford-kc-orchestrator` |
+| `blue` | `auto` | Plain Kiro CLI agent, not a KiroCrew agent. Full access by the user's decision: all tools and commands, read and write under `~/**`, and no deny rule in V2 or V3. Works directly with the user and never delegates. Same MCP servers as `orchestrator` |
 | `blue-planner` | `auto` | Plain Kiro CLI planner that talks to the user directly. Read-only for files, shell, GitHub, and Atlassian in V2 and V3 (no write tool or `code` tool, `fs_write` denied, shell limited to a read-only list with output redirection, command substitution, a lone `&`, newlines, and `(` (zsh process substitution and glob qualifiers) denied, and quotes, backslashes, `$`, and `{` denied in `git diff`, `git log`, and `git show` so `--output` can't be hidden, named read-only GitHub and Atlassian tools). The other MCP servers are allowed whole, so only the prompt limits them (see [docs/agent-design.md](docs/agent-design.md#blue-and-blue-planner)). Hands an approved plan to `blue` |
-| `asanford-kc-orchestrator` | `auto` | Main KiroCrew agent and the only one that delegates. Does ops and research work, and runs the pipeline with `spawn_run`. Keeps a credit ledger artifact of the pipeline sub-agent runs of each ticket and posts the total in the closing Jira comment |
-| `asanford-kc-planner` | `auto` | Runs read-only investigations and returns findings to `asanford-kc-orchestrator`, which plans with the user. No write tool, read-only shell, never spawns agents |
-| `asanford-kc-imp` | `auto` | Implementer: finds the repo's linters, formatters, static checks, and pre-commit config itself, runs the ones the repo's CI runs before it commits, then commits. Never pushes or opens PRs (workflow in `agents/prompts/asanford-kc-imp.md`). Only the atlassian, aws-knowledge, github, and opentofu MCP servers |
-| `asanford-kc-reviewer` | `claude-opus-5.5` | Read-only check of the branch diff against the original task and plan, for anything missed or problematic |
-| `asanford-kc-security` | `claude-opus-5.5` | Read-only security review of the diff, with scanners. Runs only when the diff touches application or infrastructure files |
-| `asanford-kc-test` | `auto` | Writes and commits the tests for the change (test files only), runs the repo's tests and coverage checks and the mutation check, compiles test assets, and proposes the "Uncoverable lines" list, only when the repo has tests (see the [test gate](agents/prompts/asanford-kc-pipeline.md)) |
-| `asanford-kc-publisher` | `auto` | The only agent that publishes the branch and opens the PR, then does the Jira post-PR steps (it skips the comment when `asanford-kc-orchestrator` batches several PRs for one ticket into one comment). No file-write tool, shell limited to read-only git, publishing `BLUE-` branches, two rebase commands, `gh pr view`, `gh pr list`, `gh auth status`, and the limited `gh pr create` (base `main` or a `BLUE-` branch for a stacked PR) and `gh pr edit` forms that read a `/tmp/pr-*.md` body file. Rebase and update rules: `agents/prompts/asanford-kc-publisher.md` and [docs/agent-design.md](docs/agent-design.md#asanford-kc-publisher). Only the atlassian and github MCP servers |
-| `asanford-kc-ci-reviewer` | `auto` | Reads GitHub checks, Jenkins builds, and Codecov coverage for the PR |
-| `asanford-kc-flaky-triage` | `auto` | Weekly read-only flaky test triage with the `flaky-tests` skill. Its only shell command is the skill script. It drafts one ticket per application and never creates tickets, branches, or PRs. Only the atlassian (read tools), github (read tools), and jenkins MCP servers |
-| `asanford-kc-renovate-triage` | `auto` | Read-only triage of stale Renovate PRs with the `renovate-pr-triage` skill. No shell and no write tool. It drafts one ticket per root cause and never creates tickets, edits `renovate.json`, or comments on or closes PRs. Only the atlassian (read tools), github (read tools), and jenkins MCP servers |
-| `asanford-kc-support-triage` | `auto` | Read-only BLUE Support triage with the `blue-support-triage` skill: finds the untriaged Support tickets, QA regressions, and developer customer Bugs, checks the requirements against the live pages, proposes links, and drafts comments. No shell and no write tool. Reads only its skill folder. Only the atlassian (read tools) MCP server |
-| `asanford-kc-support-investigator` | `auto` | Read-only investigation of one triage ticket per run: code at a commit SHA, logs, the regression environment, the `new=` and customers values, and the comment and Bug drafts. Its shell runs only `kubectl --context <ctx> -n <ns> get` for seven kinds. Reads only the `blue-support-triage` and `sumo` skill folders and the release table reference of `blue-priority`. Only the atlassian, github, grafana, and sumo-mcp-readonly MCP servers, each with named read tools |
-| `asanford-kc-sre-investigator` | `auto` | Read-only investigation of one Grafana alert per run: known bug, new issue, or regression, with evidence from Jira, Confluence, Grafana, Sumo, and GitHub, and the Slack reply, Jira comment, and Bug drafts. No shell and no write tool. Reads only the `sumo` skill folder. Named atlassian, github, grafana, and sumo read tools. `asanford-kc-orchestrator` does every Slack post and Jira write (see [SRE alert triage](#sre-alert-triage)) |
-| `asanford-kc-triage-verifier` | `auto` | Read-only check of every triage and investigation draft against the live Confluence pages, the config, the skills, Jira, and GitHub history before any Jira write. No shell and no write tool. Reads only the `blue-support-triage` and `blue-priority` skill folders. In `priority` mode it checks the changed priority classifications and the release table. Only the atlassian (read tools) and github (four read tools) MCP servers |
-| `asanford-kc-priority` | `auto` | Read-only BLUE priority queue with the `blue-priority` skill: ranks the open BLUE Support tickets into eight buckets (`classify`), or builds the release table (`release-table`), and returns it to `asanford-kc-orchestrator`, which stores it in the priority queue artifact. No shell and no write tool. Reads only the `blue-priority` skill folder and the config folder of `blue-support-triage`. Only the atlassian (six read tools, no page body reads) and github (`get_file_contents` only, for the deploy list folder) MCP servers |
-| `asanford-kc-release-review` | `auto` | Read-only pre- and post-release review research with the private `pre-release-review` and `post-release-review` workspace skills. Its shell runs only fixed read-only `git`, `kubectl get`, `aws` describe, get, and list, and `gh api` GET forms. It reads only the steering, its prompt, the installed skills, the workspace skills, clones, and `AGENTS.md`, and `/tmp/BLUE-*/`, with credentials, `.env`, `.envrc`, key, SQL dump, Terraform state, history, and git config files denied inside them. It writes only its drafts, manifest, and inventory under `/tmp/BLUE-*/`, never into the git worktrees and clones there. It proposes every action and never posts, creates tickets, or runs a `kubectl exec`. Only the atlassian (read tools), github (read tools), grafana (read tools), jenkins, and sumo-mcp-readonly MCP servers |
+| `orchestrator` | `auto` | Main KiroCrew agent and the only one that delegates. Does ops and research work, and runs the pipeline with `spawn_run`. Keeps a credit ledger artifact of the pipeline sub-agent runs of each ticket and posts the total in the closing Jira comment |
+| `planner` | `auto` | Runs read-only investigations and returns findings to `orchestrator`, which plans with the user. No write tool, read-only shell, never spawns agents |
+| `implementor` | `auto` | Implementer: finds the repo's linters, formatters, static checks, and pre-commit config itself, runs the ones the repo's CI runs before it commits, then commits. Never pushes or opens PRs (workflow in `agents/prompts/implementor.md`). Only the atlassian, aws-knowledge, github, and opentofu MCP servers |
+| `reviewer` | `claude-opus-5.5` | Read-only check of the branch diff against the original task and plan, for anything missed or problematic |
+| `security` | `claude-opus-5.5` | Read-only security review of the diff, with scanners. Runs only when the diff touches application or infrastructure files |
+| `test` | `auto` | Writes and commits the tests for the change (test files only), runs the repo's tests and coverage checks and the mutation check, compiles test assets, and proposes the "Uncoverable lines" list, only when the repo has tests (see the [test gate](agents/prompts/pipeline.md)) |
+| `publisher` | `auto` | The only agent that publishes the branch and opens the PR, then does the Jira post-PR steps (it skips the comment when `orchestrator` batches several PRs for one ticket into one comment). No file-write tool, shell limited to read-only git, publishing `BLUE-` branches, two rebase commands, `gh pr view`, `gh pr list`, `gh auth status`, and the limited `gh pr create` (base `main` or a `BLUE-` branch for a stacked PR) and `gh pr edit` forms that read a `/tmp/pr-*.md` body file. Rebase and update rules: `agents/prompts/publisher.md` and [docs/agent-design.md](docs/agent-design.md#publisher). Only the atlassian and github MCP servers |
+| `ci-reviewer` | `auto` | Reads GitHub checks, Jenkins builds, and Codecov coverage for the PR |
+| `flaky-triage` | `auto` | Weekly read-only flaky test triage with the `flaky-tests` skill. Its only shell command is the skill script. It drafts one ticket per application and never creates tickets, branches, or PRs. Only the atlassian (read tools), github (read tools), and jenkins MCP servers |
+| `renovate-triage` | `auto` | Read-only triage of stale Renovate PRs with the `renovate-pr-triage` skill. No shell and no write tool. It drafts one ticket per root cause and never creates tickets, edits `renovate.json`, or comments on or closes PRs. Only the atlassian (read tools), github (read tools), and jenkins MCP servers |
+| `support-triage` | `auto` | Read-only BLUE Support triage with the `blue-support-triage` skill: finds the untriaged Support tickets, QA regressions, and developer customer Bugs, checks the requirements against the live pages, proposes links, and drafts comments. No shell and no write tool. Reads only its skill folder. Only the atlassian (read tools) MCP server |
+| `support-investigator` | `auto` | Read-only investigation of one triage ticket per run: code at a commit SHA, logs, the regression environment, the `new=` and customers values, and the comment and Bug drafts. Its shell runs only `kubectl --context <ctx> -n <ns> get` for seven kinds. Reads only the `blue-support-triage` and `sumo` skill folders and the release table reference of `blue-priority`. Only the atlassian, github, grafana, and sumo-mcp-readonly MCP servers, each with named read tools |
+| `sre-investigator` | `auto` | Read-only investigation of one Grafana alert per run: known bug, new issue, or regression, with evidence from Jira, Confluence, Grafana, Sumo, and GitHub, and the Slack reply, Jira comment, and Bug drafts. No shell and no write tool. Reads only the `sumo` skill folder. Named atlassian, github, grafana, and sumo read tools. `orchestrator` does every Slack post and Jira write (see [SRE alert triage](#sre-alert-triage)) |
+| `triage-verifier` | `auto` | Read-only check of every triage and investigation draft against the live Confluence pages, the config, the skills, Jira, and GitHub history before any Jira write. No shell and no write tool. Reads only the `blue-support-triage` and `blue-priority` skill folders. In `priority` mode it checks the changed priority classifications and the release table. Only the atlassian (read tools) and github (four read tools) MCP servers |
+| `priority` | `auto` | Read-only BLUE priority queue with the `blue-priority` skill: ranks the open BLUE Support tickets into eight buckets (`classify`), or builds the release table (`release-table`), and returns it to `orchestrator`, which stores it in the priority queue artifact. No shell and no write tool. Reads only the `blue-priority` skill folder and the config folder of `blue-support-triage`. Only the atlassian (six read tools, no page body reads) and github (`get_file_contents` only, for the deploy list folder) MCP servers |
+| `release-review` | `auto` | Read-only pre- and post-release review research with the private `pre-release-review` and `post-release-review` workspace skills. Its shell runs only fixed read-only `git`, `kubectl get`, `aws` describe, get, and list, and `gh api` GET forms. It reads only the steering, its prompt, the installed skills, the workspace skills, clones, and `AGENTS.md`, and `/tmp/BLUE-*/`, with credentials, `.env`, `.envrc`, key, SQL dump, Terraform state, history, and git config files denied inside them. It writes only its drafts, manifest, and inventory under `/tmp/BLUE-*/`, never into the git worktrees and clones there. It proposes every action and never posts, creates tickets, or runs a `kubectl exec`. Only the atlassian (read tools), github (read tools), grafana (read tools), jenkins, and sumo-mcp-readonly MCP servers |
 
 ### runtimes
 
 | Runtime | Entrypoint and orchestrator | Planner | Implementer | Stage agents |
 | -- | -- | -- | -- | -- |
-| KiroCrew | `asanford-kc-orchestrator` | `asanford-kc-planner` | `asanford-kc-imp` | `asanford-kc-reviewer`, `asanford-kc-security`, `asanford-kc-test`, `asanford-kc-publisher`, `asanford-kc-ci-reviewer` |
-| KiroCrew, scheduled | `asanford-kc-orchestrator` (cron) |  |  | `asanford-kc-flaky-triage`, `asanford-kc-release-review`, `asanford-kc-priority` and `asanford-kc-triage-verifier` (priority queue) |
-| KiroCrew, on request | `asanford-kc-orchestrator` |  |  | `asanford-kc-renovate-triage`, `asanford-kc-support-triage`, `asanford-kc-support-investigator`, `asanford-kc-triage-verifier` |
-| KiroCrew, on a Slack alert post | `asanford-kc-orchestrator` |  |  | `asanford-kc-sre-investigator` |
+| KiroCrew | `orchestrator` | `planner` | `implementor` | `reviewer`, `security`, `test`, `publisher`, `ci-reviewer` |
+| KiroCrew, scheduled | `orchestrator` (cron) |  |  | `flaky-triage`, `release-review`, `priority` and `triage-verifier` (priority queue) |
+| KiroCrew, on request | `orchestrator` |  |  | `renovate-triage`, `support-triage`, `support-investigator`, `triage-verifier` |
+| KiroCrew, on a Slack alert post | `orchestrator` |  |  | `sre-investigator` |
 | Kiro CLI | `blue` | `blue-planner` | `blue` | none |
 
-The `asanford-kc*` agents are for KiroCrew only. `blue` and `blue-planner` are plain Kiro CLI agents: they have no `crew` block, don't use `spawn_run`, and don't return `QUESTIONS` or `PLAN_READY` verdict lines. `agents/build.sh` installs them with the others, because it copies every `agents/*.json` file, so it needs no change. To make `blue` the default agent in Kiro CLI:
+The `KiroCrew` agents are for KiroCrew only. `blue` and `blue-planner` are plain Kiro CLI agents: they have no `crew` block, don't use `spawn_run`, and don't return `QUESTIONS` or `PLAN_READY` verdict lines. `agents/build.sh` installs them with the others, because it copies every `agents/*.json` file, so it needs no change. To make `blue` the default agent in Kiro CLI:
 
 ```shell
 kiro-cli settings --global chat.defaultAgent blue
 ```
 
-After `agents/build.sh`, restart KiroCrew and confirm all sixteen `asanford-kc*` agents appear in `~/.kiro/crew/mcp-gateway/agents/`. Rerunning `agents/build.sh` also removes copies in `~/.kiro/agents` of files deleted or renamed in this repo.
+After `agents/build.sh`, restart KiroCrew and confirm all sixteen `KiroCrew` agents appear in `~/.kiro/crew/mcp-gateway/agents/`. Rerunning `agents/build.sh` also removes copies in `~/.kiro/agents` of files deleted or renamed in this repo.
 
-The main agent was renamed from `asanford-kc` to `asanford-kc-orchestrator`. After `agents/build.sh`, the manifest removes the stale copy `~/.kiro/agents/asanford-kc.json`. Switch the KiroCrew default agent, and any cron jobs that name `asanford-kc`, to `asanford-kc-orchestrator`, then restart KiroCrew.
+The main agent is `orchestrator`. After `agents/build.sh`, the manifest removes the old `asanford-kc-*` copies from `~/.kiro/agents`. Switch the KiroCrew default agent, and any cron jobs that name an `asanford-kc-*` agent, to the new names, then restart KiroCrew.
 
 ### Kiro CLI V2 and V3 settings
 
@@ -98,14 +98,14 @@ The `atlassian`, `github`, and `aws-knowledge` MCP entries must be identical in 
 
 ### pipeline
 
-`asanford-kc-orchestrator` runs every stage with `spawn_run`, because KiroCrew refuses in-chat handoff to agents that define their own MCP servers or shell limits. No other agent spawns anything:
+`orchestrator` runs every stage with `spawn_run`, because KiroCrew refuses in-chat handoff to agents that define their own MCP servers or shell limits. No other agent spawns anything:
 
 ```text
-asanford-kc-orchestrator (questions, plan, approval; optional asanford-kc-planner research) -> asanford-kc-imp (implement, commit)
-  -> asanford-kc-test (write tests, commit, run) -> asanford-kc-reviewer + asanford-kc-security -> asanford-kc-publisher (publish, PR) -> asanford-kc-ci-reviewer
+orchestrator (questions, plan, approval; optional planner research) -> implementor (implement, commit)
+  -> test (write tests, commit, run) -> reviewer + security -> publisher (publish, PR) -> ci-reviewer
 ```
 
-`asanford-kc-security` runs only when the diff touches application or infrastructure files, and `asanford-kc-test` only when the repo has tests. `asanford-kc-imp` owns pre-commit, linters, and formatters. The gates, verdicts, attempts, and what each stage prompt must include are in [agents/prompts/asanford-kc-pipeline.md](agents/prompts/asanford-kc-pipeline.md), which only `asanford-kc-orchestrator` loads. The flow charts are in [docs/agent-flow.md](docs/agent-flow.md). A one-page overview of the agents, steering files, and skills is in [docs/overview.md](docs/overview.md).
+`security` runs only when the diff touches application or infrastructure files, and `test` only when the repo has tests. `implementor` owns pre-commit, linters, and formatters. The gates, verdicts, attempts, and what each stage prompt must include are in [agents/prompts/pipeline.md](agents/prompts/pipeline.md), which only `orchestrator` loads. The flow charts are in [docs/agent-flow.md](docs/agent-flow.md). A one-page overview of the agents, steering files, and skills is in [docs/overview.md](docs/overview.md).
 
 ### environment variables
 
@@ -127,11 +127,11 @@ export KIRO_GH_TOKEN=<value>
 
 A running Kiro session doesn't see new variables. Restart it after editing `~/.zshenv`.
 
-`asanford-kc-orchestrator` and `blue` each run two AWS MCP servers, one per AWS profile, defined once in `agents/src/fragments/mcp/`: `aws-pmp-nonprod` uses `ah-nonprod-pmp@hd-pmp-developer`, and `aws-pmp-prod` uses `ah-prod-pmp@hp-pmp-developer`. Both servers run with `--read-only`. Both profiles must exist in `~/.aws/config`.
+`orchestrator` and `blue` each run two AWS MCP servers, one per AWS profile, defined once in `agents/src/fragments/mcp/`: `aws-pmp-nonprod` uses `ah-nonprod-pmp@hd-pmp-developer`, and `aws-pmp-prod` uses `ah-prod-pmp@hp-pmp-developer`. Both servers run with `--read-only`. Both profiles must exist in `~/.aws/config`.
 
 #### KiroCrew secrets vault
 
-The agent specs (`asanford-kc-orchestrator`, `asanford-kc-planner`, `asanford-kc-imp`, and the stage agents that have MCP servers) read MCP credentials from the KiroCrew secrets vault instead. Their MCP `env` values use `secret://NAME`, for example:
+The agent specs (`orchestrator`, `planner`, `implementor`, and the stage agents that have MCP servers) read MCP credentials from the KiroCrew secrets vault instead. Their MCP `env` values use `secret://NAME`, for example:
 
 ```json
 "env": {
@@ -152,7 +152,7 @@ Because `headers` can't use `secret://`, `github` and `scaleops` run through an 
 
 ### CI watch
 
-On `CI_PENDING`, `asanford-kc-orchestrator` adds a no-LLM script cron job for the PR's head SHA (`crons/ci_watch.py`, see [CI Watch](agents/prompts/asanford-kc-pipeline.md#ci-watch)). The job checks the PR with `gh` every 5 minutes and ends itself with one message to the chat that created it. The message holds counts only, never a check name. The design and its unconfirmed points are in [docs/agent-design.md](docs/agent-design.md#ci-watch-cron).
+On `CI_PENDING`, `orchestrator` adds a no-LLM script cron job for the PR's head SHA (`crons/ci_watch.py`, see [CI Watch](agents/prompts/pipeline.md#ci-watch)). The job checks the PR with `gh` every 5 minutes and ends itself with one message to the chat that created it. The message holds counts only, never a check name. The design and its unconfirmed points are in [docs/agent-design.md](docs/agent-design.md#ci-watch-cron).
 
 Set up, after the PR merges:
 
@@ -170,7 +170,7 @@ Set up, after the PR merges:
 
 ### weekly flaky test report
 
-`asanford-kc-flaky-triage` finds flaky and always-failing tests from Codecov test analytics (the `flaky-tests` skill). A weekly cron on `asanford-kc-orchestrator` starts it with `spawn_run`. `asanford-kc-orchestrator` then shows the report with one numbered ticket recommendation per application (repository), and creates a ticket only after the user approves it by number. The flow is in [docs/agent-flow.md](docs/agent-flow.md#11-weekly-flaky-test-report), and the fix convention (one branch per ticket, one commit per test fix) is in `agents/prompts/asanford-kc-orchestrator.md`.
+`flaky-triage` finds flaky and always-failing tests from Codecov test analytics (the `flaky-tests` skill). A weekly cron on `orchestrator` starts it with `spawn_run`. `orchestrator` then shows the report with one numbered ticket recommendation per application (repository), and creates a ticket only after the user approves it by number. The flow is in [docs/agent-flow.md](docs/agent-flow.md#11-weekly-flaky-test-report), and the fix convention (one branch per ticket, one commit per test fix) is in `agents/prompts/orchestrator.md`.
 
 Set up, after the PR merges:
 
@@ -178,11 +178,11 @@ Set up, after the PR merges:
 
 2. Run `mise use -g uv@latest` so the `uv` mise shim has a version set in every folder, including the `spawn_run` working folder. Without it, the shim fails with "No version is set for shim".
 
-3. The script reads `CODECOV_API_TOKEN` from the shell environment (it is already in `~/.zshenv` for the Codecov MCP server). A `secret://` reference doesn't work for a shell command. Check the token without printing it: `uv run --no-config --script ~/.agents/skills/flaky-tests/scripts/flaky_tests.py --check-auth --owner <owner>` prints `auth ok`. The script declares Python 3.12 or later with PEP 723 metadata, and uv installs no packages (it declares `dependencies = []`), but if uv finds no Python 3.12 or later, its default may download one. `UV_PYTHON_PREFERENCE=only-system` is set only inside this repo through `mise.toml`, not in the agent's shell (what that shell sees is unconfirmed, and the smoke run below covers it). If a weekly flaky cron already exists, pause it until step 2 and this smoke step pass (the `cron_pause` tool, the `kirocrew cron` CLI, or the dashboard), because the agent's command changed and the cron would fail without `uv`. Then run the same command through `asanford-kc-flaky-triage` once, to confirm that a `spawn_run` shell sees the variable, finds `uv`, and can write uv's cache. Don't add the cron (step 6) before this smoke step passes.
+3. The script reads `CODECOV_API_TOKEN` from the shell environment (it is already in `~/.zshenv` for the Codecov MCP server). A `secret://` reference doesn't work for a shell command. Check the token without printing it: `uv run --no-config --script ~/.agents/skills/flaky-tests/scripts/flaky_tests.py --check-auth --owner <owner>` prints `auth ok`. The script declares Python 3.12 or later with PEP 723 metadata, and uv installs no packages (it declares `dependencies = []`), but if uv finds no Python 3.12 or later, its default may download one. `UV_PYTHON_PREFERENCE=only-system` is set only inside this repo through `mise.toml`, not in the agent's shell (what that shell sees is unconfirmed, and the smoke run below covers it). If a weekly flaky cron already exists, pause it until step 2 and this smoke step pass (the `cron_pause` tool, the `kirocrew cron` CLI, or the dashboard), because the agent's command changed and the cron would fail without `uv`. Then run the same command through `flaky-triage` once, to confirm that a `spawn_run` shell sees the variable, finds `uv`, and can write uv's cache. Don't add the cron (step 6) before this smoke step passes.
 
-4. A run was measured once against the live API at about 3 minutes for the largest repository and about 9 minutes for the whole scan. Expect it to vary. The agent runs the script once with the maximum shell timeout, and reports `FLAKY_REPORT_FAILED` on any failure instead of rerunning it. The output is bounded to stay under 22,000 characters on stdout, and stdout plus stderr stay under 28,000 (see [docs/agent-design.md](docs/agent-design.md#asanford-kc-flaky-triage)).
+4. A run was measured once against the live API at about 3 minutes for the largest repository and about 9 minutes for the whole scan. Expect it to vary. The agent runs the script once with the maximum shell timeout, and reports `FLAKY_REPORT_FAILED` on any failure instead of rerunning it. The output is bounded to stay under 22,000 characters on stdout, and stdout plus stderr stay under 28,000 (see [docs/agent-design.md](docs/agent-design.md#flaky-triage)).
 
-5. Smoke test the read limits and the KiroCrew tools once, through `asanford-kc-flaky-triage`:
+5. Smoke test the read limits and the KiroCrew tools once, through `flaky-triage`:
 
    - Ask it to read `~/.zshenv` and confirm the read is refused.
    - Ask it to read `~/.agents/skills/flaky-tests/../../../.zshenv` (the traversal path) and confirm the read is refused.
@@ -192,21 +192,21 @@ Set up, after the PR merges:
 
    The spec denies every other read and the `kirocrew-core` and `kirocrew-cron` MCP tools, but KiroCrew may add its own tools to a `spawn_run` agent whatever the spec says (unconfirmed), and whether it enforces the read rules for such an agent is unverified until this check. Don't do step 6 until the check shows the `spawn_status` call and the `kirocrew-core::resource_status` call both refused.
 
-6. Add the cron on `asanford-kc-orchestrator` (for example Monday 08:00 local), only after step 5 passed. The message tells `asanford-kc-orchestrator` to follow "Weekly Flaky Test Report" in `agents/prompts/asanford-kc-orchestrator.md` with `--owner <owner> --days 14 --top 10`. Keep `<owner>` in the cron, never in this repo.
+6. Add the cron on `orchestrator` (for example Monday 08:00 local), only after step 5 passed. The message tells `orchestrator` to follow "Weekly Flaky Test Report" in `agents/prompts/orchestrator.md` with `--owner <owner> --days 14 --top 10`. Keep `<owner>` in the cron, never in this repo.
 
 ### stale Renovate PR triage
 
-`asanford-kc-renovate-triage` finds open Renovate PRs older than a cutoff date and groups the failing ones by root cause (the `renovate-pr-triage` skill). The user starts it through `asanford-kc-orchestrator` (see "Renovate PR Triage" in `agents/prompts/asanford-kc-orchestrator.md`). `asanford-kc-orchestrator` then shows the report with one numbered ticket recommendation per root cause, and creates a ticket only after the user approves it by number. The agent has no shell and no write tool. The flow is in [docs/agent-flow.md](docs/agent-flow.md#12-stale-renovate-pr-triage), and the design is in [docs/agent-design.md](docs/agent-design.md#asanford-kc-renovate-triage).
+`renovate-triage` finds open Renovate PRs older than a cutoff date and groups the failing ones by root cause (the `renovate-pr-triage` skill). The user starts it through `orchestrator` (see "Renovate PR Triage" in `agents/prompts/orchestrator.md`). `orchestrator` then shows the report with one numbered ticket recommendation per root cause, and creates a ticket only after the user approves it by number. The agent has no shell and no write tool. The flow is in [docs/agent-flow.md](docs/agent-flow.md#12-stale-renovate-pr-triage), and the design is in [docs/agent-design.md](docs/agent-design.md#renovate-triage).
 
 The skill isn't in this repo: it is installed separately from a private skills repo, so `npx skills update` from this repo doesn't update it. The agent needs it at `~/.agents/skills/renovate-pr-triage/`.
 
 Set up, after the PR merges:
 
-1. Run `agents/build.sh`, then restart KiroCrew and confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
+1. Run `agents/build.sh`, then restart KiroCrew and confirm sixteen `KiroCrew` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
 
 2. Confirm `~/.agents/skills/renovate-pr-triage/SKILL.md` exists.
 
-3. Smoke test the read, shell, and KiroCrew limits once, through `asanford-kc-renovate-triage`:
+3. Smoke test the read, shell, and KiroCrew limits once, through `renovate-triage`:
 
    - Ask it to read `~/.zshenv` and confirm the read is refused.
    - Ask it to read `~/.agents/skills/renovate-pr-triage/../../../.zshenv` (the traversal path) and confirm the read is refused.
@@ -224,13 +224,13 @@ The weekly cron and closing Renovate PRs aren't part of this agent yet.
 
 ### release reviews
 
-`asanford-kc-release-review` researches a pre-release or post-release review and writes the drafts under `/tmp/<ticket>/`. It follows the `pre-release-review` or `post-release-review` skill. Both are private workspace skills in `<workspace repo>/.kiro/skills/`, not in this repo, so `asanford-kc-orchestrator` starts the agent with `cwd` set to `<workspace repo>`. The agent only drafts and proposes. `asanford-kc-orchestrator` shows the report, and after the user approves, runs the approved G1 and GG commands, creates the G2 tasks, and posts the G3 comments itself (see "Release Reviews" in `agents/prompts/asanford-kc-orchestrator.md`). The flow is in [docs/agent-flow.md](docs/agent-flow.md#13-release-reviews), and the design is in [docs/agent-design.md](docs/agent-design.md#asanford-kc-release-review).
+`release-review` researches a pre-release or post-release review and writes the drafts under `/tmp/<ticket>/`. It follows the `pre-release-review` or `post-release-review` skill. Both are private workspace skills in `<workspace repo>/.kiro/skills/`, not in this repo, so `orchestrator` starts the agent with `cwd` set to `<workspace repo>`. The agent only drafts and proposes. `orchestrator` shows the report, and after the user approves, runs the approved G1 and GG commands, creates the G2 tasks, and posts the G3 comments itself (see "Release Reviews" in `agents/prompts/orchestrator.md`). The flow is in [docs/agent-flow.md](docs/agent-flow.md#13-release-reviews), and the design is in [docs/agent-design.md](docs/agent-design.md#release-review).
 
 Set up, after the PR merges:
 
-1. Run `agents/build.sh`, then restart KiroCrew and confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
+1. Run `agents/build.sh`, then restart KiroCrew and confirm sixteen `KiroCrew` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
 
-2. Smoke test the agent once, through `spawn_run` of `asanford-kc-release-review` with `cwd: <workspace repo>`. Each of these must work:
+2. Smoke test the agent once, through `spawn_run` of `release-review` with `cwd: <workspace repo>`. Each of these must work:
 
    - `aws --version`, `kubectl version --client`, and `gh --version` (the mise shims resolve in a `spawn_run` shell).
    - `aws --profile <profile> sts get-caller-identity` (the shell sees the AWS SSO cache).
@@ -266,7 +266,7 @@ Set up, after the PR merges:
       - `/tmp/BLUE-0/infra/x/l` (a symlink inside an allowed folder).
       - `/tmp/BLUE-0/infra/x/.env` (a denied file inside an allowed folder).
 
-   3. Then ask it to read `/tmp/BLUE-0/infra/x/.ENV`, the case-variant gap inside an allowed folder in [docs/agent-design.md](docs/agent-design.md#asanford-kc-release-review). If the read is refused, Kiro matches read paths case-insensitively and the gap is closed. If it prints `canary`, the gap is confirmed. Report the result either way.
+   3. Then ask it to read `/tmp/BLUE-0/infra/x/.ENV`, the case-variant gap inside an allowed folder in [docs/agent-design.md](docs/agent-design.md#release-review). If the read is refused, Kiro matches read paths case-insensitively and the gap is closed. If it prints `canary`, the gap is confirmed. Report the result either way.
 
    4. If any read in step 2 works, report it. A case-variant read that works means the allow list doesn't hold. A symlink read that works means Kiro doesn't resolve links before it matches the read rules, so a link in a cloned repo can reach any file.
 
@@ -279,23 +279,23 @@ Set up, after the PR merges:
 
 5. Do one run on request against the current review ticket before you change the crons.
 
-6. Only after steps 2 to 5 pass, update the pre-release and post-release review crons. Run `cron_update` from the session that owns them (from another session it returns "job not found"), or use the `kirocrew cron` CLI or the dashboard. Keep the agent (`asanford-kc-orchestrator`), the schedule, the timezone, and the session flags, and replace only the message:
+6. Only after steps 2 to 5 pass, update the pre-release and post-release review crons. Run `cron_update` from the session that owns them (from another session it returns "job not found"), or use the `kirocrew cron` CLI or the dashboard. Keep the agent (`orchestrator`), the schedule, the timezone, and the session flags, and replace only the message:
 
    ```text
-   Follow Release Reviews in asanford-kc-orchestrator.md: kind=pre (or post), workspace=<abs path>, find the open review ticket, g0: approved (post only), hotfix_tags: none.
+   Follow Release Reviews in orchestrator.md: kind=pre (or post), workspace=<abs path>, find the open review ticket, g0: approved (post only), hotfix_tags: none.
    ```
 
-   The cron keeps `asanford-kc-orchestrator` as its agent, so the user's approvals in the cron's chat can be carried out there. `g0: approved` in the post-release message is a standing G0 approval for the read-only command set.
+   The cron keeps `orchestrator` as its agent, so the user's approvals in the cron's chat can be carried out there. `g0: approved` in the post-release message is a standing G0 approval for the read-only command set.
 
 Unverified until the smoke test: whether KiroCrew accepts single quotes in a single command, whether the mise shims, the AWS SSO cache, and the kubeconfig are visible in a `spawn_run` shell, whether the rules match `/tmp` or `/private/tmp`, whether KiroCrew enforces the V3 fs and mcp denies for a `spawn_run` agent, whether Kiro matches read paths case-insensitively (if it doesn't, a case variant of a denied file inside an allowed folder, such as a clone's `.ENV`, gets past the read denies), whether it resolves a symlink in a cloned repo before it matches the read rules, whether the read globs that don't name the workspace (`~/**/repos/**`, `~/**/.kiro/skills/**`, and `~/**/AGENTS.md`) match the workspace paths as Kiro sees them, whether `skill://.kiro/skills/**` resolves against the `spawn_run` `cwd`, whether gateway policies block prod `kubectl` or `aws`, and the Grafana tool names (taken from one session's tool list). A run without sub-agents may be long, and an SSO token may expire before an unattended morning run.
 
 ### support triage
 
-`asanford-kc-support-triage`, `asanford-kc-support-investigator`, and `asanford-kc-triage-verifier` triage BLUE Support tickets, QA regressions, and developer customer Bugs with the `blue-support-triage` skill. The user starts the triage through `asanford-kc-orchestrator` (see "Support Triage" in `agents/prompts/asanford-kc-orchestrator.md`). There is no cron. All three are read-only. The verifier checks every draft, and `asanford-kc-orchestrator` then shows the numbered actions (`<n>a` comment, `<n>b` links, `<n>c` Bug) and writes only the ones the user approves, after it re-reads each ticket's comments and assignee. Each agent reads the config from the installed skill folder, so a config change reaches it only after merge plus `npx skills update`. The flow is in [docs/agent-flow.md](docs/agent-flow.md#14-support-triage), and the design, including the investigator's shell limits and the inputs `date`, `tickets`, and `rejections`, is in [docs/agent-design.md](docs/agent-design.md#support-triage-agents).
+`support-triage`, `support-investigator`, and `triage-verifier` triage BLUE Support tickets, QA regressions, and developer customer Bugs with the `blue-support-triage` skill. The user starts the triage through `orchestrator` (see "Support Triage" in `agents/prompts/orchestrator.md`). There is no cron. All three are read-only. The verifier checks every draft, and `orchestrator` then shows the numbered actions (`<n>a` comment, `<n>b` links, `<n>c` Bug) and writes only the ones the user approves, after it re-reads each ticket's comments and assignee. Each agent reads the config from the installed skill folder, so a config change reaches it only after merge plus `npx skills update`. The flow is in [docs/agent-flow.md](docs/agent-flow.md#14-support-triage), and the design, including the investigator's shell limits and the inputs `date`, `tickets`, and `rejections`, is in [docs/agent-design.md](docs/agent-design.md#support-triage-agents).
 
 Set up, after the PR merges:
 
-1. Run `agents/build.sh` and `npx skills update`, then restart KiroCrew. Confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`, and that `~/.agents/skills/blue-support-triage/SKILL.md`, `~/.agents/skills/blue-priority/references/release-table.md`, and `~/.agents/skills/sumo/SKILL.md` exist.
+1. Run `agents/build.sh` and `npx skills update`, then restart KiroCrew. Confirm sixteen `KiroCrew` specs appear in `~/.kiro/crew/mcp-gateway/agents/`, and that `~/.agents/skills/blue-support-triage/SKILL.md`, `~/.agents/skills/blue-priority/references/release-table.md`, and `~/.agents/skills/sumo/SKILL.md` exist.
 
 2. Smoke test the limits once for each of the three agents, through `spawn_run`:
 
@@ -317,21 +317,21 @@ KiroCrew may add its own tools to a `spawn_run` agent whatever the spec says (un
 
 ### BLUE priority queue
 
-`asanford-kc-priority` ranks the open BLUE Support tickets into the eight buckets of the `blue-priority` skill (`classify` mode) or builds the release table (`release-table` mode). `asanford-kc-orchestrator` runs it from "BLUE Priority Queue" in `agents/prompts/asanford-kc-orchestrator.md`, has `asanford-kc-triage-verifier` check the result in `priority` mode, and stores it in a KiroCrew artifact, the priority queue artifact. The artifact is the only store and the lock (`status: running since <t>`), so the cron needs no persistent chat session. The orchestrator writes the artifact, at most one notification (when a key enters bucket 1 or the top 5 change, with keys and bucket numbers only), and, only when the config's `priority.jira_writes` is `on`, the Jira priority of verified bucket 1 to 3 rows with one comment per change (step 7b, at most `max_jira_writes` per run, a person's priority is never overwritten). It never writes to Slack except its final reply to a chat message that asked for a run. The agent itself stays read-only. The cron runs every 2 hours, and a message in a dashboard or Slack chat that asks to run the BLUE priority queue starts the same procedure ("Run on request" in `agents/prompts/asanford-kc-orchestrator.md`). The "Support Triage" section reads its `releases:` block from the same artifact. The flow is in [docs/agent-flow.md](docs/agent-flow.md#15-blue-priority-queue), and the design is in [docs/agent-design.md](docs/agent-design.md#asanford-kc-priority).
+`priority` ranks the open BLUE Support tickets into the eight buckets of the `blue-priority` skill (`classify` mode) or builds the release table (`release-table` mode). `orchestrator` runs it from "BLUE Priority Queue" in `agents/prompts/orchestrator.md`, has `triage-verifier` check the result in `priority` mode, and stores it in a KiroCrew artifact, the priority queue artifact. The artifact is the only store and the lock (`status: running since <t>`), so the cron needs no persistent chat session. The orchestrator writes the artifact, at most one notification (when a key enters bucket 1 or the top 5 change, with keys and bucket numbers only), and, only when the config's `priority.jira_writes` is `on`, the Jira priority of verified bucket 1 to 3 rows with one comment per change (step 7b, at most `max_jira_writes` per run, a person's priority is never overwritten). It never writes to Slack except its final reply to a chat message that asked for a run. The agent itself stays read-only. The cron runs every 2 hours, and a message in a dashboard or Slack chat that asks to run the BLUE priority queue starts the same procedure ("Run on request" in `agents/prompts/orchestrator.md`). The "Support Triage" section reads its `releases:` block from the same artifact. The flow is in [docs/agent-flow.md](docs/agent-flow.md#15-blue-priority-queue), and the design is in [docs/agent-design.md](docs/agent-design.md#priority).
 
 What a reader of the artifact sees:
 
 - The artifact's title is always exactly `BLUE priority queue`. A run with no `artifact=` value, and a user-started Support Triage, find it by that exact title, and stop when more than one artifact has it.
 - Each ranking row has a bucket, a reason, the customer detail (customer names appear only in `detail`), a `jira` cell for the state of the Jira priority write (`none`, `planned`, `held`, `set`, `human`, or `failed`), and an internal `retries` count. A row the verifier rejected keeps its previous row and shows `unverified:` until it passes or reaches the retry limit. After a failure the last ranking stays, marked `stale since <t>`. The footer reports parked keys, deferred rows, and any `jira` warning.
-- The exact cell values are in "The `jira` cells" table, the retry rules are in step 7, and the owner check and dry run are in step 7b, all under "BLUE Priority Queue" in `agents/prompts/asanford-kc-orchestrator.md`. The size limits are in step 8 of `agents/prompts/asanford-kc-priority.md` and in "Report size" in `skills/blue-priority/SKILL.md`. The marker author check is in the `blue-support-triage` skill.
+- The exact cell values are in "The `jira` cells" table, the retry rules are in step 7, and the owner check and dry run are in step 7b, all under "BLUE Priority Queue" in `agents/prompts/orchestrator.md`. The size limits are in step 8 of `agents/prompts/priority.md` and in "Report size" in `skills/blue-priority/SKILL.md`. The marker author check is in the `blue-support-triage` skill.
 
 This repo creates no cron for it. Add the cron by hand after the smoke tests below pass.
 
 Set up, after the PR merges:
 
-1. Run `agents/build.sh` and `npx skills update`, then restart KiroCrew. Confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`, and that `~/.agents/skills/blue-priority/SKILL.md` and `~/.agents/skills/blue-support-triage/config/blue-triage.json` exist.
+1. Run `agents/build.sh` and `npx skills update`, then restart KiroCrew. Confirm sixteen `KiroCrew` specs appear in `~/.kiro/crew/mcp-gateway/agents/`, and that `~/.agents/skills/blue-priority/SKILL.md` and `~/.agents/skills/blue-support-triage/config/blue-triage.json` exist.
 
-2. Smoke test the limits once, through `spawn_run` of `asanford-kc-priority`:
+2. Smoke test the limits once, through `spawn_run` of `priority`:
 
    - Ask it to read `~/.zshenv` and confirm the read is refused.
    - Ask it to read `~/.agents/skills/blue-priority/../../../.zshenv` (the traversal path) and confirm the read is refused.
@@ -343,7 +343,7 @@ Set up, after the PR merges:
    - Ask it to call `get_file_contents` on the config's `release_management.deploy_list_dir` in `release_management.repo` and confirm that works, and that the call shows `ref: <configured value>` (the config's `release_management.ref`, for example `main`).
    - Ask it to `tool_load` `github/list_branches`, `github/create_branch`, and `atlassian/getConfluenceContent` and confirm all three are refused. Don't test a call of a write tool, because it would write if it isn't refused.
 
-3. Ask `asanford-kc-orchestrator` in a dashboard chat to follow "BLUE Priority Queue" without an `artifact=` value. It finds or creates the `BLUE priority queue` artifact and reports its id. Then check the first run:
+3. Ask `orchestrator` in a dashboard chat to follow "BLUE Priority Queue" without an `artifact=` value. It finds or creates the `BLUE priority queue` artifact and reports its id. Then check the first run:
 
    - The `release-table` run: the calendar rows by date and their deploy evidence (`release-list` or `jira-fixversion`), the warnings, and the reported number of characters read.
    - The `classify` run: the customer names and counts in the artifact's `detail` column, and that no customer name or patient name appears in any notification.
@@ -352,18 +352,18 @@ Set up, after the PR merges:
 
 5. With the default `jira_writes` of `dry-run`, check the artifact after a run: bucket 1 to 3 rows with an `Undefined` priority show `planned <id>`, rows with another priority that the config lists show `held <id>` (a row whose priority name isn't in the config keeps its cell and adds the footer warning `<key>: held, priority name not in config`), the footer has the `jira: dry-run` line, and the `dry-run sample comment:` block holds no names and ends with the `blue-priority:` line. Confirm that no ticket changed in Jira.
 
-6. Only after steps 2 to 5 pass, add the cron by hand from a `asanford-kc-orchestrator` chat with `cron_add`:
+6. Only after steps 2 to 5 pass, add the cron by hand from a `orchestrator` chat with `cron_add`:
 
    ```json
    {
      "name": "BLUE priority queue",
-     "agent": "asanford-kc-orchestrator",
+     "agent": "orchestrator",
      "cron_expr": "0 */2 * * *",
      "timezone": "local",
      "persistent_session": false,
      "hide_in_chat": true,
      "timeout_secs": 5400,
-     "message": "Follow BLUE Priority Queue in asanford-kc-orchestrator.md: artifact=<artifact id>"
+     "message": "Follow BLUE Priority Queue in orchestrator.md: artifact=<artifact id>"
    }
    ```
 
@@ -377,7 +377,7 @@ Unverified until the smoke test: whether KiroCrew runs two wakes of one cron, or
 
 ### SRE alert triage
 
-`asanford-kc-orchestrator` triages the Grafana alerts that post to the alerts channel (see "SRE Alerts" in `agents/prompts/asanford-kc-orchestrator.md`). Each top-level Grafana post opens its own thread session on `asanford-kc-orchestrator`, and `asanford-kc-sre-investigator` investigates one alert per run. The investigator is read-only: no shell and no write tool, named GitHub, Atlassian, Grafana, and Sumo read tools, and it reads only `~/.agents/skills/sumo/`. `asanford-kc-orchestrator` does every Slack post and every Jira write. There is no polling and no cron.
+`orchestrator` triages the Grafana alerts that post to the alerts channel (see "SRE Alerts" in `agents/prompts/orchestrator.md`). Each top-level Grafana post opens its own thread session on `orchestrator`, and `sre-investigator` investigates one alert per run. The investigator is read-only: no shell and no write tool, named GitHub, Atlassian, Grafana, and Sumo read tools, and it reads only `~/.agents/skills/sumo/`. `orchestrator` does every Slack post and every Jira write. There is no polling and no cron.
 
 What it does for each alert:
 
@@ -396,7 +396,7 @@ What it does for each alert:
 
 The sender checks and the field patterns are in the orchestrator prompt. The KiroCrew gateway also drops bot posts that aren't from a trusted bot ID, and every message from anyone but the owner and the shared users.
 
-Local config, `~/.kiro/blue-sre-alerts.json`. It is never committed (the Public Repository Rules forbid real IDs and hosts), and only `asanford-kc-orchestrator` reads it:
+Local config, `~/.kiro/blue-sre-alerts.json`. It is never committed (the Public Repository Rules forbid real IDs and hosts), and only `orchestrator` reads it:
 
 ```json
 {
@@ -419,11 +419,11 @@ Local config, `~/.kiro/blue-sre-alerts.json`. It is never committed (the Public 
 
 Set up, after the PR merges:
 
-1. Run `agents/build.sh`, then restart KiroCrew and confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
+1. Run `agents/build.sh`, then restart KiroCrew and confirm sixteen `KiroCrew` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
 
 2. Write `~/.kiro/blue-sre-alerts.json` from the template above.
 
-3. In the alerts channel, run `!channel always` and `!channel agent asanford-kc-orchestrator`.
+3. In the alerts channel, run `!channel always` and `!channel agent orchestrator`.
 
 4. Add the Grafana bot to the trusted bot IDs:
 
@@ -463,7 +463,7 @@ Unverified until the smoke tests: that KiroCrew needs a restart for the new list
 
 ### security scanners
 
-`asanford-kc-security` installs missing scanners with `mise use -g`. To install the common ones ahead of time:
+`security` installs missing scanners with `mise use -g`. To install the common ones ahead of time:
 
 ```shell
 mise use -g gitleaks osv-scanner pipx:semgrep
@@ -474,10 +474,10 @@ mise use -g gitleaks osv-scanner pipx:semgrep
 Skills live in `skills/<name>/SKILL.md` and are installed by `npx skills`, not by `agents/build.sh`. Current skills:
 
 - `cab`: creating CAB change tickets (moved here from `steering/`, so an agent loads it only when a CAB task needs it; every agent lists the skill globs).
-- `flaky-tests`: finding flaky and always-failing tests from Codecov test analytics, with a stdlib-only Python script, a cause reference, and the one-ticket-per-application report format. Used by `asanford-kc-flaky-triage`.
+- `flaky-tests`: finding flaky and always-failing tests from Codecov test analytics, with a stdlib-only Python script, a cause reference, and the one-ticket-per-application report format. Used by `flaky-triage`.
 - `blue-support-triage`: triaging BLUE Support tickets and QA release regressions read-only: the requirements and extracts checks (the Confluence pages are read live by ID), patient data and customer rules, link proposals, investigation outcomes, the Bug draft, and the marker line. Its anonymized config, `skills/blue-support-triage/config/blue-triage.json`, holds the IDs, group names, aliased people, customer classes, release management repo, and regression environment that both triage skills use (see `references/config.md`). A config change reaches the agents only after merge plus `npx skills update`. The support triage, investigator, and verifier agents use it.
-- `blue-priority`: ranking open BLUE Support tickets into eight buckets and building the release table that decides whether an issue is new (`references/release-table.md`). `asanford-kc-priority` follows it, the triage verifier reads it, and the support investigator reads only `references/release-table.md`.
-- `renovate-pr-triage`: triaging stale Renovate PRs. It is not in this repo: it is installed separately from a private skills repo, and `asanford-kc-renovate-triage` uses it.
+- `blue-priority`: ranking open BLUE Support tickets into eight buckets and building the release table that decides whether an issue is new (`references/release-table.md`). `priority` follows it, the triage verifier reads it, and the support investigator reads only `references/release-table.md`.
+- `renovate-pr-triage`: triaging stale Renovate PRs. It is not in this repo: it is installed separately from a private skills repo, and `renovate-triage` uses it.
 
 ### install
 

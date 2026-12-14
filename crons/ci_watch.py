@@ -26,7 +26,7 @@ says `Awaiting approval: policy-bot.` while it is pending and `policy-bot failed
 
 The message holds counts only, never a check name: a name comes from outside this script and could
 read as instructions in the message that wakes the pipeline chat. The woken orchestrator runs
-asanford-kc-ci-reviewer, which reads the live names.
+ci-reviewer, which reads the live names.
 
 Needs `gh` signed in. Installed by agents/build.sh into ~/.kiro/crew/crons. Use only the standard library
 plus kiro_crew.cron_script. KiroCrew runs the file with its own bundled Python 3.12, and the PEP 723
@@ -48,7 +48,7 @@ TIMEOUT_SECS = 7200
 NO_CHECKS_SECS = 1800
 MIN_WAIT_SECS = 240
 APPROVAL_GATES = ("policy-bot",)
-ACT_LINE = "Act on this as CI Watch in asanford-kc-pipeline.md says."
+ACT_LINE = "Act on this as CI Watch in pipeline.md says."
 CLOCK_SKEW_SECS = 300
 GH_TIMEOUT_SECS = 30
 
