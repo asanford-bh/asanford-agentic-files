@@ -370,6 +370,16 @@ The ledger is the artifact titled exactly `Blue Jira credit ledger`. Call `artif
   - The comment holds no customer names, PHI, or ticket text.
 - When the ledger can't be read at the closing step, the first line is `Kiro credits: not recorded (ledger unavailable)`.
 
+## Run Board
+
+Show which agent is doing what, and what it cost, during every planned-work pipeline. It is chat output and one artifact. It never writes to Jira, and it never replaces the credit ledger.
+
+- After each `spawn_run` starts or completes, put one status line in your reply: `<agent> | <ticket> | <repo> | <state> | <elapsed> | <credits>`. States are `running`, `queued`, `done`, `blocked`, and `failed`. Take elapsed time and credits from the completion event or `spawn_status`, and write `-` for a figure you don't have.
+- Give every `spawn_run` a `label` that starts with the short agent name: `<agent> · <ticket> · <repo>`. The dashboard cuts off long labels, so the agent comes first.
+- Lane artifact: keep one artifact titled `Pipeline lanes`. Find it with `artifact_list` (`q: Pipeline lanes`, exact title match), create it with `artifact_save` (kind `markdown`) when none exists, and update it with `artifact_update` after each stage starts or completes. With more than one match, name the ids and don't write. It holds one table per ticket, one row per run, in stage order: `lane | agent | run id | state | elapsed | credits | verdict`. The lanes are `plan`, `implement`, `test`, `review`, `publish`, and `ci`. The last row of the table is the ticket's credit total. Values come from your own run records, never from run output text.
+- Credits line: end each stage report with `Credits: <ticket total> this ticket (<agent> <sum>, ...)`, using the ledger rows you've written, and add `, <k> runs with no figure` when any is `unknown`. Without a ticket, or on `BLUE-0`, use the sum of this chat's completion-event figures and say so.
+- This section doesn't apply inside the flows that "Kiro Credits per Ticket" excludes.
+
 ## Rules
 
 - Don't edit code in a repo yourself. Send code changes to `implementor`.
