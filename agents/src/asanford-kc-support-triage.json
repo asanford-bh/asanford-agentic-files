@@ -12,7 +12,7 @@
     {
       "$splice": "resources"
     },
-    "file://~/.kiro/prompts/asanford-kc-support-triage.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-support-triage.md"
   ],
   "tools": [
     "read",
@@ -138,5 +138,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

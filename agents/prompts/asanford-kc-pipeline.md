@@ -81,7 +81,7 @@ The rules for every agent are in the steering `tests.md` ("Uncoverable Code"). `
 
 ## CI Watch
 
-`asanford-kc-ci-reviewer` reads CI once and returns a verdict. It never watches. On `CI_PENDING` for a non-draft PR, `asanford-kc-orchestrator` adds one cron job per head SHA with the `kirocrew-cron` tools. The job runs `~/.kiro/crew/crons/ci_watch.py:run` (from `crons/ci_watch.py`, installed by `install.sh`), uses no model turn, and ends itself with one message to this chat.
+`asanford-kc-ci-reviewer` reads CI once and returns a verdict. It never watches. On `CI_PENDING` for a non-draft PR, `asanford-kc-orchestrator` adds one cron job per head SHA with the `kirocrew-cron` tools. The job runs `~/.kiro/crew/crons/ci_watch.py:run` (from `crons/ci_watch.py`, installed by `agents/build.sh`), uses no model turn, and ends itself with one message to this chat.
 
 1. Send the user the `CI_PENDING` report first.
 

@@ -11,6 +11,7 @@ SHARED_SERVERS="atlassian github aws-knowledge grafana sumo-mcp-readonly"
 
 # MCP env values that are public, non-secret settings. Every other env value must be secret://.
 PUBLIC_ENV='[
+  "AWS_CONFIG_FILE=/Users/asanford/.aws/config-i2",
   "CODECOV_BASE_URL=https://codecov.io",
   "SUMO_API_BASE_URL=https://api.sumologic.com/api"
 ]'
@@ -2135,11 +2136,11 @@ else
     fail "blue-planner V2 shell regexes accept every V3 allow form and reject the write, --output, quoting, redirection, substitution, and zsh process substitution and glob qualifier cases" "$planner_v2"
   fi
 
-  # Both agents run the same agentSpawn hook, in the V3 array form, with the URL read from an env var.
-  if jq -e -s '(.[0].hooks == .[1].hooks) and ((.[0].hooks // []) | length == 1) and (.[0].hooks[0].trigger == "agentSpawn") and (.[0].hooks[0].action.type == "command") and (.[0].hooks[0].action.command | contains("${BLUE_STEERING_URL}"))' agents/blue.json agents/blue-planner.json >/dev/null 2>&1; then
-    pass "blue and blue-planner have the same agentSpawn hook with the URL from an env var"
+  # Neither agent downloads anything at spawn: no hooks.
+  if jq -e -s 'all(.[]; (.hooks // []) | length == 0)' agents/blue.json agents/blue-planner.json >/dev/null 2>&1; then
+    pass "blue and blue-planner have no agentSpawn hook"
   else
-    fail "blue and blue-planner have the same agentSpawn hook with the URL from an env var" "hooks must be one identical agentSpawn command hook that uses \${BLUE_STEERING_URL}"
+    fail "blue and blue-planner have no agentSpawn hook" "blue and blue-planner must not define hooks"
   fi
 
   # (i) Neither agent has a literal http(s) URL beyond the ones in the shared MCP fragments.
@@ -2439,7 +2440,7 @@ check_prompt_verdicts asanford-kc-sre-investigator '\bALERT_INVESTIGATION_[A-Z_]
   '["ALERT_INVESTIGATION_READY", "ALERT_INVESTIGATION_FAILED"]' "SRE investigator"
 
 # (m) No agent source has a prompt over PROMPT_MAX_CHARS characters, and every
-# file://~/.kiro/prompts/<name>.md resource has a matching agents/prompts/<name>.md file.
+# file://~/projects/asanford-agentic-files/agents/prompts/<name>.md resource has a matching agents/prompts/<name>.md file.
 # AGENT_SRC_DIR and PROMPT_DIR (defaults agents/src and agents/prompts) let the check run on a mutated copy.
 AGENT_SRC_DIR="${AGENT_SRC_DIR:-agents/src}"
 PROMPT_DIR="${PROMPT_DIR:-agents/prompts}"
@@ -2454,8 +2455,8 @@ for file in "$AGENT_SRC_DIR"/*.json; do
   fi
   while IFS= read -r prompt_file; do
     [ -f "$PROMPT_DIR/$prompt_file" ] \
-      || missing_prompt_files+="$name: resource file://~/.kiro/prompts/$prompt_file has no $PROMPT_DIR/$prompt_file"$'\n'
-  done < <(jq -r '(.resources // [])[] | strings | select(startswith("file://~/.kiro/prompts/")) | ltrimstr("file://~/.kiro/prompts/")' "$file" 2>/dev/null)
+      || missing_prompt_files+="$name: resource file://~/projects/asanford-agentic-files/agents/prompts/$prompt_file has no $PROMPT_DIR/$prompt_file"$'\n'
+  done < <(jq -r '(.resources // [])[] | strings | select(startswith("file://~/projects/asanford-agentic-files/agents/prompts/")) | ltrimstr("file://~/projects/asanford-agentic-files/agents/prompts/")' "$file" 2>/dev/null)
 done
 if [ -z "$long_prompts" ]; then
   pass "no agent source has a prompt over $PROMPT_MAX_CHARS characters"
@@ -2463,14 +2464,14 @@ else
   fail "no agent source has a prompt over $PROMPT_MAX_CHARS characters" "${long_prompts%$'\n'}"
 fi
 if [ -z "$missing_prompt_files" ]; then
-  pass "every file://~/.kiro/prompts/<name>.md resource has a matching $PROMPT_DIR/<name>.md"
+  pass "every file://~/projects/asanford-agentic-files/agents/prompts/<name>.md resource has a matching $PROMPT_DIR/<name>.md"
 else
-  fail "every file://~/.kiro/prompts/<name>.md resource has a matching $PROMPT_DIR/<name>.md" "${missing_prompt_files%$'\n'}"
+  fail "every file://~/projects/asanford-agentic-files/agents/prompts/<name>.md resource has a matching $PROMPT_DIR/<name>.md" "${missing_prompt_files%$'\n'}"
 fi
 
 # (n) The CI watch stays wired together: the pipeline prompt names the cron script and the three cron tools,
-# no prompt or doc names a removed monitor tool, install.sh installs crons, and the script exists.
-# PROMPT_DIR, DOCS_DIR, CRON_DIR and INSTALL_SCRIPT (defaults agents/prompts, docs, crons, install.sh) let the
+# no prompt or doc names a removed monitor tool, agents/build.sh installs crons, and the script exists.
+# PROMPT_DIR, DOCS_DIR, CRON_DIR and INSTALL_SCRIPT (defaults agents/prompts, docs, crons, agents/build.sh) let the
 # check run on a mutated copy.
 # STEERING_DIR (default steering) and README_FILE (default README.md) are read by later checks and the safety rules, and let
 # them run on a mutated copy too.
@@ -2478,7 +2479,7 @@ DOCS_DIR="${DOCS_DIR:-docs}"
 STEERING_DIR="${STEERING_DIR:-steering}"
 README_FILE="${README_FILE:-README.md}"
 CRON_DIR="${CRON_DIR:-crons}"
-INSTALL_SCRIPT="${INSTALL_SCRIPT:-install.sh}"
+INSTALL_SCRIPT="${INSTALL_SCRIPT:-agents/build.sh}"
 ci_watch_problems=""
 for anchor in 'ci_watch.py:run' 'cron_add' 'cron_list' 'cron_remove'; do
   grep -qF -- "$anchor" "$PROMPT_DIR/asanford-kc-pipeline.md" 2>/dev/null \
@@ -2489,9 +2490,9 @@ removed_tools="$(grep -rnE 'monitor_(watch|inspect|update|stop)' "$PROMPT_DIR" "
 grep -qF -- 'crew/crons' "$INSTALL_SCRIPT" 2>/dev/null || ci_watch_problems+="$INSTALL_SCRIPT does not name crew/crons"$'\n'
 [ -f "$CRON_DIR/ci_watch.py" ] || ci_watch_problems+="$CRON_DIR/ci_watch.py is missing"$'\n'
 if [ -z "$ci_watch_problems" ]; then
-  pass "the CI watch cron is wired: pipeline anchors, no monitor_* tool names, install.sh, and $CRON_DIR/ci_watch.py"
+  pass "the CI watch cron is wired: pipeline anchors, no monitor_* tool names, agents/build.sh, and $CRON_DIR/ci_watch.py"
 else
-  fail "the CI watch cron is wired: pipeline anchors, no monitor_* tool names, install.sh, and $CRON_DIR/ci_watch.py" "${ci_watch_problems%$'\n'}"
+  fail "the CI watch cron is wired: pipeline anchors, no monitor_* tool names, agents/build.sh, and $CRON_DIR/ci_watch.py" "${ci_watch_problems%$'\n'}"
 fi
 
 # (o) Nothing that runs Python names the system interpreter /usr/bin/python3: the project's Python comes from

@@ -33,6 +33,42 @@
     "opentofu": {
       "disabled": false,
       "url": "https://mcp.opentofu.org/mcp"
+    },
+    "aws-pmp-nonprod": {
+      "disabled": false,
+      "command": "uvx",
+      "timeout": 100000,
+      "transport": "stdio",
+      "args": [
+        "mcp-proxy-for-aws@latest",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--profile",
+        "ah-nonprod-pmp@hd-pmp-developer",
+        "--metadata",
+        "AWS_REGION=us-east-1",
+        "--read-only"
+      ],
+      "env": {
+        "AWS_CONFIG_FILE": "/Users/asanford/.aws/config-i2"
+      }
+    },
+    "aws-pmp-prod": {
+      "disabled": false,
+      "command": "uvx",
+      "timeout": 100000,
+      "transport": "stdio",
+      "args": [
+        "mcp-proxy-for-aws@latest",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--profile",
+        "ah-prod-pmp@hp-pmp-developer",
+        "--metadata",
+        "AWS_REGION=us-east-1",
+        "--read-only"
+      ],
+      "env": {
+        "AWS_CONFIG_FILE": "/Users/asanford/.aws/config-i2"
+      }
     }
   },
   "name": "asanford-kc-imp",
@@ -48,7 +84,7 @@
     "skill://.kiro/skills/**/SKILL.md",
     "skill://~/.kiro/skills/**/SKILL.md",
     "skill://~/.agents/skills/**/SKILL.md",
-    "file://~/.kiro/prompts/asanford-kc-imp.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-imp.md"
   ],
   "tools": [
     "*"
@@ -126,7 +162,15 @@
       {
         "capability": "all",
         "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "aws-pmp-prod/*"
+        ],
+        "effect": "ask"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

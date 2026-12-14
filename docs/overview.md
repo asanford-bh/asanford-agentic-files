@@ -51,7 +51,7 @@ A quick overview for demos. Details and reasons are in [agent-design.md](agent-d
 
 ## Steering
 
-Steering files are rules for every agent. `./install.sh` copies them to `~/.kiro/steering`, and each agent loads all of them. They are short on purpose, and each covers one topic.
+Steering files are rules for every agent. `agents/build.sh` copies them to `~/.kiro/steering`, and each agent loads all of them. They are short on purpose, and each covers one topic.
 
 | File | What it sets | Who it mainly affects |
 | -- | -- | -- |
@@ -91,5 +91,5 @@ Skills are procedures an agent loads only when the task needs them. `npx skills`
 | -- | -- | -- |
 | Loaded | Always, by every agent | Only when the task matches |
 | Holds | Rules that apply everywhere | Step-by-step procedures for one job |
-| Install | `./install.sh` | `npx skills add` and `npx skills update` |
+| Install | `agents/build.sh` | `npx skills add` and `npx skills update` |
 | Folder | `~/.kiro/steering` | `~/.agents/skills` |

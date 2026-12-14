@@ -65,7 +65,7 @@
     "skill://.kiro/skills/**/SKILL.md",
     "skill://~/.kiro/skills/**/SKILL.md",
     "skill://~/.agents/skills/**/SKILL.md",
-    "file://~/.kiro/prompts/asanford-kc-sre-investigator.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-sre-investigator.md"
   ],
   "tools": [
     "read",
@@ -341,5 +341,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

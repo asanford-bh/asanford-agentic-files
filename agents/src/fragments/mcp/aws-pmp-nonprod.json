@@ -11,5 +11,8 @@
     "--metadata",
     "AWS_REGION=us-east-1",
     "--read-only"
-  ]
+  ],
+  "env": {
+    "AWS_CONFIG_FILE": "/Users/asanford/.aws/config-i2"
+  }
 }

@@ -15,7 +15,7 @@
     {
       "$splice": "resources"
     },
-    "file://~/.kiro/prompts/asanford-kc-triage-verifier.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-triage-verifier.md"
   ],
   "tools": [
     "read",
@@ -169,5 +169,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

@@ -21,7 +21,7 @@
     {
       "$splice": "resources"
     },
-    "file://~/.kiro/prompts/asanford-kc-flaky-triage.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-flaky-triage.md"
   ],
   "tools": [
     "read",
@@ -246,5 +246,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

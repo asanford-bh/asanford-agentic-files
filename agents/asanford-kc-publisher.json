@@ -40,7 +40,7 @@
     "skill://.kiro/skills/**/SKILL.md",
     "skill://~/.kiro/skills/**/SKILL.md",
     "skill://~/.agents/skills/**/SKILL.md",
-    "file://~/.kiro/prompts/asanford-kc-publisher.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-publisher.md"
   ],
   "tools": [
     "read",
@@ -563,5 +563,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

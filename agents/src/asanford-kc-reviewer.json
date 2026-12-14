@@ -15,7 +15,7 @@
     {
       "$splice": "resources"
     },
-    "file://~/.kiro/prompts/asanford-kc-reviewer.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-reviewer.md"
   ],
   "tools": [
     "read",
@@ -304,5 +304,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

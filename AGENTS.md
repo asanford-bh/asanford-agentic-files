@@ -48,7 +48,7 @@ Ask before committing. Deleting something after it's pushed doesn't remove it: i
 ## Structure
 
 ```
-crons/                    # KiroCrew script crons, copied into ~/.kiro/crew/crons by install.sh
+crons/                    # KiroCrew script crons, copied into ~/.kiro/crew/crons by agents/build.sh
   ci_watch.py             # no-LLM cron: checks one PR head with gh every 5 minutes, ends with one message to the chat that armed it
 agents/                   # Kiro agent configs, generated from agents/src/ and copied into ~/.kiro/agents
   build.sh                # builds agents/*.json from agents/src/; --check fails with a diff on drift
@@ -77,7 +77,7 @@ agents/                   # Kiro agent configs, generated from agents/src/ and c
   asanford-kc-triage-verifier.json # read-only check of every triage and priority draft before any Jira write; no shell, no write tool
   asanford-kc-priority.json   # read-only BLUE priority queue (classify or release-table); no shell, no write tool; `asanford-kc-orchestrator` stores its report
   asanford-kc-sre-investigator.json # read-only investigation of one Grafana alert per run; no shell, no write tool; reads only the sumo skill folder; `asanford-kc-orchestrator` does every Slack post and Jira write
-  prompts/                # prompt files, copied into ~/.kiro/prompts
+  prompts/                # prompt files, loaded by agents straight from this repo
     asanford-kc-pipeline.md   # asanford-kc-orchestrator delegation pipeline, verdicts, and attempt rules
     asanford-kc-orchestrator.md            # asanford-kc-orchestrator entrypoint rules and handoff table
     asanford-kc-imp.md        # asanford-kc-imp workflow, origin/main base, IMPLEMENTED/BLOCKED verdict
@@ -107,7 +107,7 @@ steering/                 # Kiro steering files, copied into ~/.kiro/steering
   public-repo.md          # check commits and PR text against a repo's Public Repository Rules
   tests.md                # test and coverage rules
   ticket-links.md         # Jira keys are written as hyperlinks in Slack (Thinking blocks too) and Jira text
-skills/                   # skills installed with npx skills (not by install.sh)
+skills/                   # skills installed with npx skills (not by agents/build.sh)
   cab/SKILL.md            # CAB change ticket workflow and field rules
   flaky-tests/            # flaky test triage skill
     SKILL.md              # script usage, flake definition, report format, fix convention
@@ -135,7 +135,6 @@ tests/
                           #   env overrides: TRIAGE_CONFIG, TRIAGE_SKILL_DIRS, STEERING_DIR, PROMPT_DIR, DOCS_DIR, CRON_DIR, INSTALL_SCRIPT, README_FILE,
                           #   AGENT_SRC_DIR, BLUE_SPEC, MISE_TOML, PRECOMMIT_CONFIG, PYTHON_VERSION_FILE
                           #   SRE alert investigator: no shell, shared grafana and sumo entries, no Slack ID or host shape
-install.sh                # steering, agent, and prompt copy installer (no symlinks)
 README.md                 # setup for steering, agents, env vars, skills, and dev tools
 mise.toml / mise.lock     # dev tool pins, the uv and Python settings, and the unit and test tasks
 .python-version           # the repo's Python (3.12), read by mise and uv
@@ -149,7 +148,7 @@ mise.toml / mise.lock     # dev tool pins, the uv and Python settings, and the u
 
 | File | Purpose |
 | -- | -- |
-| `install.sh` | Copies `steering/*.md` into `${KIRO_STEERING_DIR:-~/.kiro/steering}`, `agents/*.json` into `${KIRO_AGENTS_DIR:-~/.kiro/agents}`, `agents/prompts/*.md` into `${KIRO_PROMPTS_DIR:-~/.kiro/prompts}`, and `crons/*.py` into `${KIROCREW_CRONS_DIR:-~/.kiro/crew/crons}`, backs up differing files to `.bak`, replaces links from earlier versions, and removes copies of deleted files using `.asanford-agentic-files.manifest` in each target dir |
+| `agents/build.sh` | Copies `steering/*.md` into `${KIRO_STEERING_DIR:-~/.kiro/steering}`, `agents/*.json` into `${KIRO_AGENTS_DIR:-~/.kiro/agents}`, and `crons/*.py` into `${KIROCREW_CRONS_DIR:-~/.kiro/crew/crons}`, backs up differing files to `.bak`, replaces links from earlier versions, and removes copies of deleted files using `.asanford-agentic-files.manifest` in each target dir |
 | `agents/src/blue.json`, `agents/src/blue-planner.json` | Plain Kiro CLI agents for use outside KiroCrew. `blue-planner` plans with the user, then the user switches to `blue` to implement; set `blue` as the default with `kiro-cli settings --global chat.defaultAgent blue` |
 | `agents/prompts/asanford-kc-pipeline.md` | Delegation pipeline that `asanford-kc-orchestrator` runs for planned work, loaded through its `resources` |
 | `tests/agents.sh` | Runs `agents/build.sh --check` and the agent spec checks, printing one PASS or FAIL line each; run by a local pre-commit hook and `mise run test` |
@@ -176,7 +175,7 @@ agents/build.sh
 agents/build.sh --check
 
 # Install steering files and agent configs
-./install.sh
+agents/build.sh
 
 # Install / update skills
 npx skills add asanford-bh/asanford-agentic-files --global --skill '*' --agent kiro-cli
@@ -187,7 +186,7 @@ npx skills update
 
 | File | Controls |
 | -- | -- |
-| `.pre-commit-config.yaml` | `mise-lock` (blue-precommit-hooks 1.1.0), `trailing-whitespace`, `end-of-file-fixer`, `yamlfix` 1.19.1, `mdformat` 1.0.0, a local `agents-test` hook that runs `tests/agents.sh` on changes under `agents/`, `tests/`, `crons/`, `docs/`, `steering/`, `skills/blue-support-triage/`, or `skills/blue-priority/`, or to `install.sh`, `mise.toml`, `.pre-commit-config.yaml`, or `.python-version` (the files the system-Python check reads), and a local `flaky-tests-unit` hook (named `python unit tests`) that runs `mise run unit` on changes under `skills/flaky-tests/`, `crons/`, or `tests/`, or to `mise.toml` or `.python-version` |
+| `.pre-commit-config.yaml` | `mise-lock` (blue-precommit-hooks 1.1.0), `trailing-whitespace`, `end-of-file-fixer`, `yamlfix` 1.19.1, `mdformat` 1.0.0, a local `agents-test` hook that runs `tests/agents.sh` on changes under `agents/`, `tests/`, `crons/`, `docs/`, `steering/`, `skills/blue-support-triage/`, or `skills/blue-priority/`, or to `agents/build.sh`, `mise.toml`, `.pre-commit-config.yaml`, or `.python-version` (the files the system-Python check reads), and a local `flaky-tests-unit` hook (named `python unit tests`) that runs `mise run unit` on changes under `skills/flaky-tests/`, `crons/`, or `tests/`, or to `mise.toml` or `.python-version` |
 | `.mdformat.toml` | No line wrapping, numbered lists, LF endings, GFM, alerts, frontmatter, footnotes, compact tables |
 | `.yamlfix.toml` | Block-style sequences, line length 9999, single blank lines |
 | `mise.toml` / `mise.lock` | mdformat 1.0.0 with the plugins `mdformat-footnote`, `mdformat-frontmatter`, `mdformat-gfm`, and `mdformat-gfm-alerts` (the `with` option, the same list as the hook `additional_dependencies` in `.pre-commit-config.yaml`), yamlfix 1.19.1, yamllint 1.38.0, uv; `idiomatic_version_file_enable_tools = ["python"]` so mise reads `.python-version`; `UV_PYTHON_PREFERENCE = "only-system"` so uv uses mise's Python and downloads none; the `unit` task runs the unit tests (flaky-tests and CI watch scripts) with `uv run --no-project`, and the `test` task runs `tests/agents.sh` and `mise run unit` |
@@ -222,18 +221,18 @@ npx skills update
 
 ## Gotchas
 
-- `install.sh` copies files and must not create symlinks. KiroCrew refuses a symlinked agent spec (`kirocrew doctor`: "default custom agent has no installed spec"), and `kiro-cli chat --v3` skips symlinked steering files (kirodotdev/Kiro#9787). Re-run `./install.sh` after every change here, and edit this repo, never the copies in `~/.kiro`.
-- `agents/*.json` are generated. Edit `agents/src/<agent>.json` or a fragment in `agents/src/fragments/`, run `agents/build.sh`, and commit the sources and `agents/*.json` together. A hand edit to `agents/*.json` makes `agents/build.sh --check` fail. Don't put anything named `*.json` directly in `agents/` without a source: `install.sh` copies `agents/*.json` (not subdirectories), and the build rejects a spec with no source.
-- A prompt over 2,000 characters lives in `agents/prompts/<agent>.md`, loaded through the agent's `resources` (`file://~/.kiro/prompts/<agent>.md`), and the `prompt` field keeps only the role, the safety limits, a `Follow <agent>.md for the steps.` line, and the verdict line rule. Re-run `./install.sh` to install the prompt files, because the installed agent reads `~/.kiro/prompts`, not this repo.
+- `agents/build.sh` copies files and must not create symlinks. KiroCrew refuses a symlinked agent spec (`kirocrew doctor`: "default custom agent has no installed spec"), and `kiro-cli chat --v3` skips symlinked steering files (kirodotdev/Kiro#9787). Re-run `agents/build.sh` after every change here, and edit this repo, never the copies in `~/.kiro`.
+- `agents/*.json` are generated. Edit `agents/src/<agent>.json` or a fragment in `agents/src/fragments/`, run `agents/build.sh`, and commit the sources and `agents/*.json` together. A hand edit to `agents/*.json` makes `agents/build.sh --check` fail. Don't put anything named `*.json` directly in `agents/` without a source: `agents/build.sh` copies `agents/*.json` (not subdirectories), and the build rejects a spec with no source.
+- A prompt over 2,000 characters lives in `agents/prompts/<agent>.md`, loaded through the agent's `resources` (`file://~/projects/asanford-agentic-files/agents/prompts/<agent>.md`), and the `prompt` field keeps only the role, the safety limits, a `Follow <agent>.md for the steps.` line, and the verdict line rule. Re-run `agents/build.sh` to install the prompt files, because the installed agent reads `~/.kiro/prompts`, not this repo.
 - The `mise-lock` hook comes from the private `bamboohealth/blue-precommit-hooks` repo, so `pre-commit` fails for anyone without access.
 - The `exclude: ^(\.md)$` on the whitespace hooks matches only a file named `.md`, so those hooks still run on markdown files.
-- Skills live in `skills/<name>/SKILL.md` (now `skills/cab`, `skills/flaky-tests`, `skills/blue-support-triage`, and `skills/blue-priority`) and are installed by the `README.md` skills command, not by `install.sh`. Every `SKILL.md` must pass the Public Repository Rules before it is committed.
+- Skills live in `skills/<name>/SKILL.md` (now `skills/cab`, `skills/flaky-tests`, `skills/blue-support-triage`, and `skills/blue-priority`) and are installed by the `README.md` skills command, not by `agents/build.sh`. Every `SKILL.md` must pass the Public Repository Rules before it is committed.
 - `skills/blue-support-triage/config/blue-triage.json` is anonymized under the Public Repository Rules. Keep every ID and UUID exactly as Jira and Confluence hold it, store people only as `<Role> <Letter>` aliases with their account IDs, and never store the mapping from an alias to a person anywhere (file, comment, commit message, test, or PR text). Customer names are allowed in the Jira text the triage agents write, never in this repo. A config change reaches the agents only after merge plus `npx skills update`.
-- `/mcp add`, `/mcp remove`, and Kiro upgrades write to the active agent file, which is a copy of the file in `agents/`. Copy useful changes back into `agents/src/` and run `agents/build.sh` before the next `./install.sh` overwrites them, then review `git diff` for literal hostnames and tokens.
+- `/mcp add`, `/mcp remove`, and Kiro upgrades write to the active agent file, which is a copy of the file in `agents/`. Copy useful changes back into `agents/src/` and run `agents/build.sh` before the next `agents/build.sh` overwrites them, then review `git diff` for literal hostnames and tokens.
 - Kiro expands `${VAR}` only in MCP `env` and `headers` values, not in `url` or `args`. That's why ScaleOps runs through an `sh -c` wrapper around `mcp-remote`.
 - The `atlassian`, `github`, and `aws-knowledge` MCP entries (and `grafana` and `sumo-mcp-readonly`) must stay byte-identical in every agent that lists them (`asanford-kc-test` has none). Each lives once in `agents/src/fragments/mcp/`, pulled in with `{"$include": "mcp/<server>"}`. Reasons: [docs/agent-design.md](docs/agent-design.md#identical-atlassian-github-and-aws-knowledge-entries).
 - The `flaky-tests` script reads `CODECOV_API_TOKEN` from the shell environment (the vault resolves `secret://` only in MCP `env`), uses the standard library only, and keeps its PEP 723 block (`requires-python = ">=3.12"`, `dependencies = []`). The agent runs it with `uv run --no-config --script`, and `spawn_run` needs uv on its PATH (`mise use -g uv@latest`). Details: [docs/agent-design.md](docs/agent-design.md#asanford-kc-flaky-triage).
-- `crons/ci_watch.py` is installed by `install.sh` into `~/.kiro/crew/crons`: edit the repo copy, never the installed one. It uses only the standard library plus `kiro_crew.cron_script`, runs on KiroCrew's bundled Python 3.12 (never `uv run`), and every exit path must raise `Done` with a message that ends with the act line. Design: [docs/agent-design.md](docs/agent-design.md#ci-watch-cron).
+- `crons/ci_watch.py` is installed by `agents/build.sh` into `~/.kiro/crew/crons`: edit the repo copy, never the installed one. It uses only the standard library plus `kiro_crew.cron_script`, runs on KiroCrew's bundled Python 3.12 (never `uv run`), and every exit path must raise `Done` with a message that ends with the act line. Design: [docs/agent-design.md](docs/agent-design.md#ci-watch-cron).
 - `asanford-kc-renovate-triage` uses the `renovate-pr-triage` skill, installed separately from a private skills repo and not in this repo. Don't copy its content here, and use placeholders (`<owner>`, `<app>`, `<repo>`, `<package>`) instead of real org, app, repo, or package names. The agent has no shell.
 - `asanford-kc-support-triage`, `asanford-kc-support-investigator`, and `asanford-kc-triage-verifier` are read-only: they draft numbered actions, and `asanford-kc-orchestrator` does every Jira write after the user approves it by number. Each reads the triage config from the installed skill folder (`~/.agents/skills/blue-support-triage/config/blue-triage.json`), never from this repo, so a change reaches them only after merge plus `npx skills update`. Keep their kubectl contexts as `<ctx>` in the agent files and tests. Never widen their reads to a clone, `~/**/repos/**`, or `~/**`, and keep the investigator's `blue-priority` read to the one file `references/release-table.md`. Details: [docs/agent-design.md](docs/agent-design.md#support-triage-agents).
 - `asanford-kc-priority` reads only `~/.agents/skills/blue-priority/**` and `~/.agents/skills/blue-support-triage/config/**`, never that skill's `SKILL.md` or `references/`. Its one GitHub tool, `get_file_contents`, can read any repo the token reaches (V3 can't limit arguments), so its prompt limits it to the config's release management repo, ref, and deploy list folder. The agent writes nothing: `asanford-kc-orchestrator` stores its report in the priority queue artifact (the only store and the lock) and sets Jira priorities in step 7b. This repo creates no cron for it: the user adds it by hand after the README smoke tests. Details: [docs/agent-design.md](docs/agent-design.md#asanford-kc-priority).

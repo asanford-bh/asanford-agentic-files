@@ -1,0 +1,167 @@
+{
+  "name": "asanford",
+  "model": "auto",
+  "description": "Andrew's day-to-day Kiro CLI agent: the permissions and MCP servers from his Kiro UI setup, prod AWS asks first",
+  "prompt": "Immediately on startup do the following:\n  - Examine the current directory, and invoke skills",
+  "mcpServers": {
+    "atlassian": {
+      "$include": "mcp/atlassian"
+    },
+    "github": {
+      "$include": "mcp/github"
+    },
+    "jenkins": {
+      "$include": "mcp/jenkins"
+    },
+    "jenkins-qa": {
+      "$include": "mcp/jenkins-qa"
+    },
+    "sumo-mcp-readonly": {
+      "$include": "mcp/sumo-mcp-readonly"
+    },
+    "aws-knowledge": {
+      "$include": "mcp/aws-knowledge"
+    },
+    "aws-pmp-nonprod": {
+      "$include": "mcp/aws-pmp-nonprod"
+    },
+    "aws-pmp-prod": {
+      "$include": "mcp/aws-pmp-prod"
+    },
+    "slack": {
+      "$include": "mcp/slack"
+    },
+    "impostor-db": {
+      "$include": "mcp/impostor-db"
+    }
+  },
+  "resources": [
+    {
+      "$splice": "resources"
+    }
+  ],
+  "tools": [
+    "*"
+  ],
+  "allowedTools": [
+    "*",
+    "@*"
+  ],
+  "toolsSettings": {
+    "read": {
+      "allowedPaths": [
+        "~/**",
+        "/tmp/**",
+        "/private/tmp/**"
+      ]
+    },
+    "write": {
+      "allowedPaths": [
+        "~/projects/**",
+        "/tmp/**",
+        "/private/tmp/**"
+      ]
+    }
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "~/**",
+          "/tmp/**",
+          "/private/tmp/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "~/projects/**",
+          "/tmp/**",
+          "/private/tmp/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*cloudformation execute-change-set*",
+          "*cloudformation delete-stack*",
+          "*cloudformation update-stack*"
+        ],
+        "effect": "ask"
+      },
+      {
+        "capability": "web_fetch",
+        "effect": "allow"
+      },
+      {
+        "capability": "web_search",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "atlassian/getAccessibleAtlassianResources",
+          "atlassian/getJiraIssue",
+          "atlassian/search",
+          "atlassian/fetch",
+          "atlassian/getConfluencePage",
+          "atlassian/searchJiraIssuesUsingJql",
+          "atlassian/searchConfluenceUsingCql",
+          "atlassian/getVisibleJiraProjects",
+          "atlassian/getConfluencePageDescendants",
+          "atlassian/lookupJiraAccountId",
+          "atlassian/createJiraIssue",
+          "atlassian/createIssueLink",
+          "github/list_pull_requests",
+          "github/search_repositories",
+          "github/get_pull_request_comments",
+          "github/get_pull_request",
+          "github/get_pull_request_reviews",
+          "github/search_code",
+          "github/get_file_contents",
+          "github/search_issues",
+          "github/get_pull_request_files",
+          "github/get_issue",
+          "github/get_pull_request_status",
+          "github/list_commits",
+          "jenkins/query_items",
+          "jenkins/get_all_items",
+          "jenkins/get_all_views",
+          "jenkins/get_build",
+          "jenkins/get_build_parameters",
+          "jenkins/get_build_console_output",
+          "aws-knowledge/*",
+          "aws-pmp-nonprod/*",
+          "impostor-db/current_connection",
+          "impostor-db/query",
+          "impostor-db/connect",
+          "impostor-db/list_profiles",
+          "slack/slack_read_file"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "aws-pmp-prod/*"
+        ],
+        "effect": "ask"
+      }
+    ]
+  },
+  "includeMcpJson": false
+}

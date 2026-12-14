@@ -69,7 +69,7 @@
     "skill://.kiro/skills/**/SKILL.md",
     "skill://~/.kiro/skills/**/SKILL.md",
     "skill://~/.agents/skills/**/SKILL.md",
-    "file://~/.kiro/prompts/asanford-kc-ci-reviewer.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-ci-reviewer.md"
   ],
   "tools": [
     "read",
@@ -173,5 +173,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

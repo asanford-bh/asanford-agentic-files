@@ -36,7 +36,7 @@
     {
       "$splice": "resources"
     },
-    "file://~/.kiro/prompts/asanford-kc-planner.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-planner.md"
   ],
   "tools": [
     "read",
@@ -402,5 +402,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

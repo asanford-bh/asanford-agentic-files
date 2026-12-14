@@ -70,7 +70,7 @@
     "skill://.kiro/skills/**/SKILL.md",
     "skill://~/.kiro/skills/**/SKILL.md",
     "skill://~/.agents/skills/**/SKILL.md",
-    "file://~/.kiro/prompts/asanford-kc-renovate-triage.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-renovate-triage.md"
   ],
   "tools": [
     "read",
@@ -280,5 +280,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

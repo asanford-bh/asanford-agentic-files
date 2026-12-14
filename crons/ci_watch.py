@@ -28,7 +28,7 @@ The message holds counts only, never a check name: a name comes from outside thi
 read as instructions in the message that wakes the pipeline chat. The woken orchestrator runs
 asanford-kc-ci-reviewer, which reads the live names.
 
-Needs `gh` signed in. Installed by install.sh into ~/.kiro/crew/crons. Use only the standard library
+Needs `gh` signed in. Installed by agents/build.sh into ~/.kiro/crew/crons. Use only the standard library
 plus kiro_crew.cron_script. KiroCrew runs the file with its own bundled Python 3.12, and the PEP 723
 block at the top (comments only, read by no KiroCrew code) records that 3.12 floor. Don't run it with
 `uv run`: kiro_crew comes from the KiroCrew host, and the file has no `__main__`. The unit tests stub

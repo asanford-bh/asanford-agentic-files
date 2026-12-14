@@ -11,6 +11,12 @@
     },
     "opentofu": {
       "$include": "mcp/opentofu"
+    },
+    "aws-pmp-nonprod": {
+      "$include": "mcp/aws-pmp-nonprod"
+    },
+    "aws-pmp-prod": {
+      "$include": "mcp/aws-pmp-prod"
     }
   },
   "name": "asanford-kc-imp",
@@ -21,7 +27,7 @@
     {
       "$splice": "resources"
     },
-    "file://~/.kiro/prompts/asanford-kc-imp.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-imp.md"
   ],
   "tools": [
     "*"
@@ -99,7 +105,15 @@
       {
         "capability": "all",
         "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "aws-pmp-prod/*"
+        ],
+        "effect": "ask"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

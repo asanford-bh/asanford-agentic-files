@@ -27,7 +27,10 @@
         "--metadata",
         "AWS_REGION=us-east-1",
         "--read-only"
-      ]
+      ],
+      "env": {
+        "AWS_CONFIG_FILE": "/Users/asanford/.aws/config-i2"
+      }
     },
     "aws-pmp-prod": {
       "disabled": false,
@@ -42,7 +45,10 @@
         "--metadata",
         "AWS_REGION=us-east-1",
         "--read-only"
-      ]
+      ],
+      "env": {
+        "AWS_CONFIG_FILE": "/Users/asanford/.aws/config-i2"
+      }
     },
     "aws-knowledge": {
       "disabled": false,
@@ -143,17 +149,6 @@
   "name": "blue",
   "model": "auto",
   "description": "Blue Team agent for plain Kiro CLI: full tools, works directly with the user, no delegation",
-  "hooks": [
-    {
-      "name": "agentSpawn-0",
-      "trigger": "agentSpawn",
-      "action": {
-        "type": "command",
-        "command": "zsh -c 'curl -sf --create-dirs --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2 -H \"Authorization: Bearer ${GH_TOKEN}\" \"${BLUE_STEERING_URL}\" -o ~/.agents/steering/STEERING.md'"
-      },
-      "timeout": 35
-    }
-  ],
   "prompt": "Immediately on startup do the following:\n  - Examine the current directory, and invoke skills",
   "resources": [
     "file://AGENTS.md",
@@ -205,5 +200,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

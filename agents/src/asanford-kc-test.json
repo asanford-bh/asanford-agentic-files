@@ -7,7 +7,7 @@
     {
       "$splice": "resources"
     },
-    "file://~/.kiro/prompts/asanford-kc-test.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/asanford-kc-test.md"
   ],
   "tools": [
     "read",
@@ -544,5 +544,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

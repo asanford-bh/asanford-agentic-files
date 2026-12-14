@@ -9,21 +9,21 @@ Agentic configuration for Kiro CLI and KiroCrew: steering files, agent specs, sk
 ### steering install
 
 ```shell
-./install.sh
+agents/build.sh
 ```
 
-This copies every `steering/*.md` file into `~/.kiro/steering` (plus every `agents/*.json` file into `~/.kiro/agents` and every `agents/prompts/*.md` file into `~/.kiro/prompts`, see [agents](#agents)). The steering files are `blue-jira.md`, `coderabbit.md`, `english-only.md`, `git.md`, `github-rate-limits.md`, `public-repo.md`, `tests.md`, and `ticket-links.md`. Re-run it after every change in this repo, because the targets are copies and don't follow edits. It also removes copies of files that no longer exist here, and replaces links left by earlier versions of the script. An existing file in `~/.kiro/steering` that differs from the repo copy is backed up to `<name>.bak` before it is replaced.
+This copies every `steering/*.md` file into `~/.kiro/steering` (plus every `agents/*.json` file into `~/.kiro/agents`, see [agents](#agents)). The steering files are `blue-jira.md`, `coderabbit.md`, `english-only.md`, `git.md`, `github-rate-limits.md`, `public-repo.md`, `tests.md`, and `ticket-links.md`. Re-run it after every change in this repo, because the targets are copies and don't follow edits. It also removes copies of files that no longer exist here, and replaces links left by earlier versions of the script. An existing file in `~/.kiro/steering` that differs from the repo copy is backed up to `<name>.bak` before it is replaced.
 
 > [!IMPORTANT]
-> `install.sh` copies files and does not create symlinks. KiroCrew refuses a symlinked agent spec, so `kirocrew doctor` reports "default custom agent has no installed spec". `kiro-cli chat --v3` also skips symlinked steering files ([kirodotdev/Kiro#9787](https://github.com/kirodotdev/Kiro/issues/9787)). Edit files in this repo, never the copies in `~/.kiro`: the next `./install.sh` backs up and overwrites them. The script records what it installed in `.asanford-agentic-files.manifest` in each target dir, which is how it finds copies to remove.
+> `agents/build.sh` copies files and does not create symlinks. KiroCrew refuses a symlinked agent spec, so `kirocrew doctor` reports "default custom agent has no installed spec". `kiro-cli chat --v3` also skips symlinked steering files ([kirodotdev/Kiro#9787](https://github.com/kirodotdev/Kiro/issues/9787)). Edit files in this repo, never the copies in `~/.kiro`: the next `agents/build.sh` backs up and overwrites them. The script records what it installed in `.asanford-agentic-files.manifest` in each target dir, which is how it finds copies to remove.
 
 ## agents
 
-`./install.sh` also copies every `agents/*.json` file into `~/.kiro/agents`, every `agents/prompts/*.md` file into `~/.kiro/prompts`, and every `crons/*.py` file into `~/.kiro/crew/crons`, with the same backup and stale-copy handling as steering files. Set `KIRO_AGENTS_DIR`, `KIRO_PROMPTS_DIR`, or `KIROCREW_CRONS_DIR` to use other target dirs.
+`agents/build.sh` also copies every `agents/*.json` file into `~/.kiro/agents` and every `crons/*.py` file into `~/.kiro/crew/crons`, with the same backup and stale-copy handling as steering files. Prompts in `agents/prompts/` are not copied: agents load them from this repo, so a prompt edit needs only a new chat. Set `KIRO_AGENTS_DIR`, `KIRO_STEERING_DIR`, or `KIROCREW_CRONS_DIR` to use other target dirs.
 
 ### generated agent specs
 
-`agents/*.json` are generated from the sources in `agents/src/`. Don't edit them by hand. Edit the sources, rebuild, and commit the sources and `agents/*.json` together. The generated files stay committed because Kiro and `install.sh` read them.
+`agents/*.json` are generated from the sources in `agents/src/`. Don't edit them by hand. Edit the sources, rebuild, and commit the sources and `agents/*.json` together. The generated files stay committed because Kiro and `agents/build.sh` read them.
 
 ```shell
 agents/build.sh          # write agents/*.json
@@ -31,11 +31,11 @@ agents/build.sh --check  # fail with a diff if agents/*.json don't match the sou
 ```
 
 - `agents/src/<agent>.json` is one agent's spec. It holds everything specific to that agent: model, prompt, hooks, `resources` extras, tool lists, V2 `toolsSettings`, and V3 `permissions.rules`.
-- A prompt over 2,000 characters lives in `agents/prompts/<agent>.md` instead, loaded as a resource (`file://~/.kiro/prompts/<agent>.md`, after the `{"$splice": "resources"}` entry). The `prompt` field then keeps the role, the safety limits that must hold even if the file fails to load, a `Follow <agent>.md for the steps.` line, and the verdict line rule. Re-run `./install.sh` to install the prompt files. `tests/agents.sh` fails when a source `prompt` is longer than that.
+- A prompt over 2,000 characters lives in `agents/prompts/<agent>.md` instead, loaded as a resource (`file://~/projects/asanford-agentic-files/agents/prompts/<agent>.md`, after the `{"$splice": "resources"}` entry). The `prompt` field then keeps the role, the safety limits that must hold even if the file fails to load, a `Follow <agent>.md for the steps.` line, and the verdict line rule. Re-run `agents/build.sh` to install the prompt files. `tests/agents.sh` fails when a source `prompt` is longer than that.
 - `agents/src/fragments/` holds the blocks that several agents share byte for byte: one file per shared MCP server entry in `mcp/`, the common `resources` globs in `resources.json`, the read-only git `allowedCommands` in `shell-git-read.json`, and the secret-holding V2 `deniedPaths` of the triage and release review agents in `secret-paths.json`.
 - In a source, `{"$include": "<fragment>"}` is replaced by `agents/src/fragments/<fragment>.json`, and `{"$splice": "<fragment>"}` inside an array is replaced by the elements of that fragment's array.
 
-The build fails on an unknown fragment, and on any `agents/*.json` file that has no source in `agents/src/`. `install.sh` copies only `agents/*.json`, not subdirectories, so nothing in `agents/src/` is installed. The build needs bash and jq 1.6 or later (tested with jq 1.8.1, `brew install jq`).
+The build fails on an unknown fragment, and on any `agents/*.json` file that has no source in `agents/src/`. `agents/build.sh` copies only `agents/*.json`, not subdirectories, so nothing in `agents/src/` is installed. The build needs bash and jq 1.6 or later (tested with jq 1.8.1, `brew install jq`).
 
 | Agent | Model | Role |
 | -- | -- | -- |
@@ -68,33 +68,33 @@ The build fails on an unknown fragment, and on any `agents/*.json` file that has
 | KiroCrew, on a Slack alert post | `asanford-kc-orchestrator` |  |  | `asanford-kc-sre-investigator` |
 | Kiro CLI | `blue` | `blue-planner` | `blue` | none |
 
-The `asanford-kc*` agents are for KiroCrew only. `blue` and `blue-planner` are plain Kiro CLI agents: they have no `crew` block, don't use `spawn_run`, and don't return `QUESTIONS` or `PLAN_READY` verdict lines. `install.sh` installs them with the others, because it copies every `agents/*.json` file, so it needs no change. To make `blue` the default agent in Kiro CLI:
+The `asanford-kc*` agents are for KiroCrew only. `blue` and `blue-planner` are plain Kiro CLI agents: they have no `crew` block, don't use `spawn_run`, and don't return `QUESTIONS` or `PLAN_READY` verdict lines. `agents/build.sh` installs them with the others, because it copies every `agents/*.json` file, so it needs no change. To make `blue` the default agent in Kiro CLI:
 
 ```shell
 kiro-cli settings --global chat.defaultAgent blue
 ```
 
-After `./install.sh`, restart KiroCrew and confirm all sixteen `asanford-kc*` agents appear in `~/.kiro/crew/mcp-gateway/agents/`. Rerunning `./install.sh` also removes copies in `~/.kiro/agents` of files deleted or renamed in this repo.
+After `agents/build.sh`, restart KiroCrew and confirm all sixteen `asanford-kc*` agents appear in `~/.kiro/crew/mcp-gateway/agents/`. Rerunning `agents/build.sh` also removes copies in `~/.kiro/agents` of files deleted or renamed in this repo.
 
-The main agent was renamed from `asanford-kc` to `asanford-kc-orchestrator`. After `./install.sh`, the manifest removes the stale copy `~/.kiro/agents/asanford-kc.json`. Switch the KiroCrew default agent, and any cron jobs that name `asanford-kc`, to `asanford-kc-orchestrator`, then restart KiroCrew.
+The main agent was renamed from `asanford-kc` to `asanford-kc-orchestrator`. After `agents/build.sh`, the manifest removes the stale copy `~/.kiro/agents/asanford-kc.json`. Switch the KiroCrew default agent, and any cron jobs that name `asanford-kc`, to `asanford-kc-orchestrator`, then restart KiroCrew.
 
 ### Kiro CLI V2 and V3 settings
 
 Every agent file carries two sets of limits: V2 (`toolsSettings` and `allowedTools`, also read by KiroCrew's gate) and V3 (`permissions.rules`). Edit both in `agents/src/<agent>.json` when you change an agent's limits, then run `agents/build.sh`. [docs/agent-design.md](docs/agent-design.md#kiro-cli-v2-and-v3-settings) explains the two sets, the V3-only deny rules, and the V3 wildcard limits.
 
-A V3 launch rewrites agent files it upgrades. Those are the copies in `~/.kiro/agents`, and the next `./install.sh` overwrites them, so turn off the automatic upgrade:
+A V3 launch rewrites agent files it upgrades. Those are the copies in `~/.kiro/agents`, and the next `agents/build.sh` overwrites them, so turn off the automatic upgrade:
 
 ```shell
 kiro-cli settings chat.enableAutoAgentUpgrade false
 ```
 
-After `./install.sh`, smoke test the publisher once (`git status`, then `gh pr list`) to confirm the V3 rules don't block every command. This is unverified offline.
+After `agents/build.sh`, smoke test the publisher once (`git status`, then `gh pr list`) to confirm the V3 rules don't block every command. This is unverified offline.
 
-After `./install.sh`, smoke test `blue-planner` once: `git status` runs, and a file write and `echo hi` are denied. This is unverified offline.
+After `agents/build.sh`, smoke test `blue-planner` once: `git status` runs, and a file write and `echo hi` are denied. This is unverified offline.
 
 ### shared MCP entries
 
-The `atlassian`, `github`, and `aws-knowledge` MCP entries must be identical in every agent that lists them, or KiroCrew refuses to run the agent as a helper (and a differing `atlassian` entry asks for a second sign-in). Each entry lives once in `agents/src/fragments/mcp/`, and `tests/agents.sh` checks that it has one value. After changing an entry, run `agents/build.sh` and `./install.sh`, start a new chat, and sign in once. The reasons, the `github` header, the read-only agents' tool lists, and the publisher's rules are in [docs/agent-design.md](docs/agent-design.md#identical-atlassian-github-and-aws-knowledge-entries).
+The `atlassian`, `github`, and `aws-knowledge` MCP entries must be identical in every agent that lists them, or KiroCrew refuses to run the agent as a helper (and a differing `atlassian` entry asks for a second sign-in). Each entry lives once in `agents/src/fragments/mcp/`, and `tests/agents.sh` checks that it has one value. After changing an entry, run `agents/build.sh`, start a new chat, and sign in once. The reasons, the `github` header, the read-only agents' tool lists, and the publisher's rules are in [docs/agent-design.md](docs/agent-design.md#identical-atlassian-github-and-aws-knowledge-entries).
 
 ### pipeline
 
@@ -150,15 +150,13 @@ Save each secret on the KiroCrew dashboard settings page, under the same name as
 
 Because `headers` can't use `secret://`, `github` and `scaleops` run through an `sh -c` wrapper around `mcp-remote` that reads the token from `env`.
 
-`asanford-kc-orchestrator`, `blue`, and `blue-planner` each have an `agentSpawn` hook that downloads the steering file at spawn. Kiro doesn't expand `${VAR}` in hook commands, so the command runs through `zsh -c` with single quotes. zsh sources `~/.zshenv`, which must define `BLUE_STEERING_URL` and `GH_TOKEN`.
-
 ### CI watch
 
 On `CI_PENDING`, `asanford-kc-orchestrator` adds a no-LLM script cron job for the PR's head SHA (`crons/ci_watch.py`, see [CI Watch](agents/prompts/asanford-kc-pipeline.md#ci-watch)). The job checks the PR with `gh` every 5 minutes and ends itself with one message to the chat that created it. The message holds counts only, never a check name. The design and its unconfirmed points are in [docs/agent-design.md](docs/agent-design.md#ci-watch-cron).
 
 Set up, after the PR merges:
 
-1. Run `./install.sh` and confirm `~/.kiro/crew/crons/ci_watch.py` exists. The script needs `gh` signed in.
+1. Run `agents/build.sh` and confirm `~/.kiro/crew/crons/ci_watch.py` exists. The script needs `gh` signed in.
 
 2. Preview the script against a real PR. Expect a skip while checks are pending and a done message after:
 
@@ -176,7 +174,7 @@ Set up, after the PR merges:
 
 Set up, after the PR merges:
 
-1. Run `./install.sh` and `npx skills update`, then restart KiroCrew. Confirm `~/.agents/skills/flaky-tests/scripts/flaky_tests.py` exists.
+1. Run `agents/build.sh` and `npx skills update`, then restart KiroCrew. Confirm `~/.agents/skills/flaky-tests/scripts/flaky_tests.py` exists.
 
 2. Run `mise use -g uv@latest` so the `uv` mise shim has a version set in every folder, including the `spawn_run` working folder. Without it, the shim fails with "No version is set for shim".
 
@@ -204,7 +202,7 @@ The skill isn't in this repo: it is installed separately from a private skills r
 
 Set up, after the PR merges:
 
-1. Run `./install.sh`, then restart KiroCrew and confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
+1. Run `agents/build.sh`, then restart KiroCrew and confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
 
 2. Confirm `~/.agents/skills/renovate-pr-triage/SKILL.md` exists.
 
@@ -230,7 +228,7 @@ The weekly cron and closing Renovate PRs aren't part of this agent yet.
 
 Set up, after the PR merges:
 
-1. Run `./install.sh`, then restart KiroCrew and confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
+1. Run `agents/build.sh`, then restart KiroCrew and confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
 
 2. Smoke test the agent once, through `spawn_run` of `asanford-kc-release-review` with `cwd: <workspace repo>`. Each of these must work:
 
@@ -297,7 +295,7 @@ Unverified until the smoke test: whether KiroCrew accepts single quotes in a sin
 
 Set up, after the PR merges:
 
-1. Run `./install.sh` and `npx skills update`, then restart KiroCrew. Confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`, and that `~/.agents/skills/blue-support-triage/SKILL.md`, `~/.agents/skills/blue-priority/references/release-table.md`, and `~/.agents/skills/sumo/SKILL.md` exist.
+1. Run `agents/build.sh` and `npx skills update`, then restart KiroCrew. Confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`, and that `~/.agents/skills/blue-support-triage/SKILL.md`, `~/.agents/skills/blue-priority/references/release-table.md`, and `~/.agents/skills/sumo/SKILL.md` exist.
 
 2. Smoke test the limits once for each of the three agents, through `spawn_run`:
 
@@ -331,7 +329,7 @@ This repo creates no cron for it. Add the cron by hand after the smoke tests bel
 
 Set up, after the PR merges:
 
-1. Run `./install.sh` and `npx skills update`, then restart KiroCrew. Confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`, and that `~/.agents/skills/blue-priority/SKILL.md` and `~/.agents/skills/blue-support-triage/config/blue-triage.json` exist.
+1. Run `agents/build.sh` and `npx skills update`, then restart KiroCrew. Confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`, and that `~/.agents/skills/blue-priority/SKILL.md` and `~/.agents/skills/blue-support-triage/config/blue-triage.json` exist.
 
 2. Smoke test the limits once, through `spawn_run` of `asanford-kc-priority`:
 
@@ -421,7 +419,7 @@ Local config, `~/.kiro/blue-sre-alerts.json`. It is never committed (the Public 
 
 Set up, after the PR merges:
 
-1. Run `./install.sh`, then restart KiroCrew and confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
+1. Run `agents/build.sh`, then restart KiroCrew and confirm sixteen `asanford-kc*` specs appear in `~/.kiro/crew/mcp-gateway/agents/`.
 
 2. Write `~/.kiro/blue-sre-alerts.json` from the template above.
 
@@ -473,7 +471,7 @@ mise use -g gitleaks osv-scanner pipx:semgrep
 
 ## skills
 
-Skills live in `skills/<name>/SKILL.md` and are installed by `npx skills`, not by `./install.sh`. Current skills:
+Skills live in `skills/<name>/SKILL.md` and are installed by `npx skills`, not by `agents/build.sh`. Current skills:
 
 - `cab`: creating CAB change tickets (moved here from `steering/`, so an agent loads it only when a CAB task needs it; every agent lists the skill globs).
 - `flaky-tests`: finding flaky and always-failing tests from Codecov test analytics, with a stdlib-only Python script, a cause reference, and the one-ticket-per-application report format. Used by `asanford-kc-flaky-triage`.
@@ -541,7 +539,7 @@ Environment overrides point a check at a copy, which is how to confirm it can fa
 mise run unit
 ```
 
-Local pre-commit hooks run `tests/agents.sh` when a commit touches `agents/`, `tests/`, `crons/`, `docs/`, `steering/`, `skills/blue-support-triage/`, `skills/blue-priority/`, `install.sh`, `mise.toml`, `.pre-commit-config.yaml`, or `.python-version` (the last three are the files that the system-Python check reads), and `mise run unit` when it touches `skills/flaky-tests/`, `crons/`, `tests/`, `mise.toml`, or `.python-version`. To run both by hand:
+Local pre-commit hooks run `tests/agents.sh` when a commit touches `agents/`, `tests/`, `crons/`, `docs/`, `steering/`, `skills/blue-support-triage/`, `skills/blue-priority/`, `agents/build.sh`, `mise.toml`, `.pre-commit-config.yaml`, or `.python-version` (the last three are the files that the system-Python check reads), and `mise run unit` when it touches `skills/flaky-tests/`, `crons/`, `tests/`, `mise.toml`, or `.python-version`. To run both by hand:
 
 ```shell
 mise run unit   # the Python unit tests, on the Python in .python-version
