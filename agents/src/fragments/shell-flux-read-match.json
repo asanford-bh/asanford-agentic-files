@@ -1,4 +1,0 @@
-[
-  "flux --context * get *",
-  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context * get *"
-]

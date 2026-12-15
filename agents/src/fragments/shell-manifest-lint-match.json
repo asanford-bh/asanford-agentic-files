@@ -1,4 +1,0 @@
-[
-  "kubeconform *",
-  "kube-linter lint *"
-]

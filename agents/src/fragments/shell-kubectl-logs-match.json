@@ -1,4 +1,0 @@
-[
-  "kubectl --context * logs *",
-  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * logs *"
-]

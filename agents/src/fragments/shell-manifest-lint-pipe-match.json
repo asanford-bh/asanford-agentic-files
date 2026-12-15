@@ -1,5 +1,0 @@
-[
-  "helm template * | kubeconform",
-  "helm template * | kubeconform *",
-  "helm template * | kube-linter lint -"
-]

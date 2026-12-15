@@ -45,9 +45,9 @@ repos:
           - post-commit
           - post-merge
           - post-rewrite
-      - id: agents-test
-        name: agent specs build check and tests
-        entry: tests/agents.sh
+      - id: agents-build-check
+        name: agent specs build check
+        entry: agents/build.sh --check
         language: system
         pass_filenames: false
         files: ^(agents|tests|crons|docs|steering)/|^skills/blue-(support-triage|priority)/|^(mise\.toml|\.pre-commit-config\.yaml|\.python-version)$

@@ -30,9 +30,9 @@ agents/build.sh          # write agents/*.json
 agents/build.sh --check  # fail with a diff if agents/*.json don't match the sources
 ```
 
-- `agents/src/<agent>.json` is one agent's spec. It holds everything specific to that agent: model, prompt, hooks, `resources` extras, tool lists, V2 `toolsSettings`, and V3 `permissions.rules`.
+- `agents/src/<agent>.json` is one agent's spec. It holds everything specific to that agent: model, prompt, hooks, `resources` extras, tool lists, V2 `toolsSettings`, and, on the plain Kiro CLI agents only, V3 `permissions.rules`.
 - A prompt over 2,000 characters lives in `agents/prompts/<agent>.md` instead, loaded as a resource (`file://~/projects/asanford-agentic-files/agents/prompts/<agent>.md`, after the `{"$splice": "resources"}` entry). The `prompt` field then keeps the role, the safety limits that must hold even if the file fails to load, a `Follow <agent>.md for the steps.` line, and the verdict line rule. Re-run `agents/build.sh` to install the prompt files. `tests/agents.sh` fails when a source `prompt` is longer than that.
-- `agents/src/fragments/` holds the blocks that several agents share byte for byte: one file per shared MCP server entry in `mcp/`, the common `resources` globs in `resources.json`, the read-only shell `allowedCommands`, allow matches, and V3 deny rules in the `shell-*` files, and the secret-holding V2 `deniedPaths` of the triage and release review agents in `secret-paths.json`.
+- `agents/src/fragments/` holds the blocks that several agents share byte for byte: one file per shared MCP server entry in `mcp/`, the common `resources` globs in `resources.json`, and the read-only shell `allowedCommands` in the `shell-*` files, and the secret-holding V2 `deniedPaths` of the triage and release review agents in `secret-paths.json`.
 - In a source, `{"$include": "<fragment>"}` is replaced by `agents/src/fragments/<fragment>.json`, and `{"$splice": "<fragment>"}` inside an array is replaced by the elements of that fragment's array.
 
 The build fails on an unknown fragment, and on any `agents/*.json` file that has no source in `agents/src/`. `agents/build.sh` copies only `agents/*.json`, not subdirectories, so nothing in `agents/src/` is installed. The build needs bash and jq 1.6 or later (tested with jq 1.8.1, `brew install jq`).
@@ -80,7 +80,7 @@ The main agent is `orchestrator`. After `agents/build.sh`, the manifest removes 
 
 ### Kiro CLI V2 and V3 settings
 
-Every agent file carries two sets of limits: V2 (`toolsSettings` and `allowedTools`, also read by KiroCrew's gate) and V3 (`permissions.rules`). Edit both in `agents/src/<agent>.json` when you change an agent's limits, then run `agents/build.sh`. [docs/agent-design.md](docs/agent-design.md#kiro-cli-v2-and-v3-settings) explains the two sets, the V3-only deny rules, and the V3 wildcard limits.
+KiroCrew agents carry V2 limits only (`toolsSettings` and `allowedTools`), because KiroCrew starts Kiro CLI with `--agent-engine v2`. The three plain Kiro CLI agents (`blue`, `blue-planner`, `asanford`) carry V2 and V3 (`permissions.rules`): edit both in `agents/src/<agent>.json`, then run `agents/build.sh`. [docs/agent-design.md](docs/agent-design.md#kiro-cli-v2-and-v3-settings) explains the two sets, the V3-only deny rules, and the V3 wildcard limits.
 
 A V3 launch rewrites agent files it upgrades. Those are the copies in `~/.kiro/agents`, and the next `agents/build.sh` overwrites them, so turn off the automatic upgrade:
 

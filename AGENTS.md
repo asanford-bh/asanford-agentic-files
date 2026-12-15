@@ -35,6 +35,10 @@ Before every commit, push, or PR, check the diff, the commit message, and the PR
 
 Ask before committing. Deleting something after it's pushed doesn't remove it: it stays in history, in `refs/pull/*`, and in any fork or clone.
 
+## Active development
+
+While the agent setup is being built and iterated on, no test suite runs and no tests are added or changed. The only check is `agents/build.sh` (use `--no-install` or `--check` from a sandbox). Tests get added at the end, once the design settles.
+
 ## Identity
 
 | Field | Value |
@@ -53,15 +57,14 @@ crons/                    # KiroCrew script crons, copied into ~/.kiro/crew/cron
 agents/                   # Kiro agent configs, generated from agents/src/ and copied into ~/.kiro/agents
   build.sh                # builds agents/*.json from agents/src/; --check fails with a diff on drift
   src/                    # agent sources (not installed): edit these, never agents/*.json
-    blue*.json            # one source per agent (blue, blue-planner, KiroCrew): model, prompt, hooks, tool lists, V2 and V3 rules
+    blue*.json            # one source per agent (blue, blue-planner, KiroCrew): model, prompt, hooks, tool lists, V2 rules (plus V3 rules on the plain Kiro CLI agents)
     fragments/            # blocks shared byte for byte, pulled in with {"$include"} and {"$splice"}
       mcp/*.json          # one shared MCP server entry per file (atlassian, github, aws-knowledge, ...)
       resources.json      # resources globs every agent lists
       shell-git-read.json # read-only git allowedCommands (reviewer, security, test)
-      shell-{kubectl,helm,flux}-read*.json # read-only kubectl, helm, and flux allowedCommands (V2) plus allow matches (`-match`) and V3 deny rules (`-deny-rules`) for the agents that run them
+      shell-{kubectl,helm,flux}-read*.json # read-only kubectl, helm, and flux allowedCommands (V2)
       shell-file-read*.json, shell-gh-read*.json # read-only file commands (cat, ls, grep, head, tail, wc, find, yq, jq) and gh reads (reviewer, security)
       shell-pipe-read*.json # one V2 entry per read command and filter group: a pipe into grep, head, tail, wc, sort, uniq, cut, yq, jq, kubeconform, or kube-linter (reviewer, security)
-      shell-secret-path-deny-rules.json # V3 denies on credential folders and system secret files (reviewer, security)
       secret-paths.json   # secret-holding V2 read deniedPaths (flaky triage, renovate triage, release review, support triage, investigator, verifier)
   blue.json               # plain Kiro CLI agent (not KiroCrew): full access by the user's decision, no deny rules, works with the user directly, no crew block, never delegates
   blue-planner.json       # plain Kiro CLI planner (not KiroCrew): read-only, talks to the user, hands an approved plan to blue; shares no lists with planner
@@ -243,9 +246,9 @@ npx skills update
 - `release-review` follows the private `pre-release-review` and `post-release-review` workspace skills, which are not in this repo. Never copy their content, cluster contexts, AWS profiles, account or registry IDs, dashboard IDs, repo names, or people's names into the agent, docs, or tests: use placeholders (`<workspace repo>`, `<ctx>`, `<profile>`) and synthetic test values (`ctx-a`, `prof-a`, `r1`, `BLUE-1`, `o/r`). Its V2 shell regexes are the real gate. Never widen its writes beyond `drafts/**`, `manifest.txt`, and `deployed.tsv` under `/tmp/BLUE-*/` (a written `.git/config` makes an allowed `git -C` command run a program, and macOS paths are case-insensitive). Never widen its reads back to `~/**`: reads are an allow list, and its workspace globs must not name the workspace folder or a private repo. Details: [docs/agent-design.md](docs/agent-design.md#release-review).
 - Kiro doesn't reload a change that only touches an agent's `resources` files in a running session. Restart the session after editing `agents/prompts/pipeline.md`.
 - The pipeline lives only in `agents/prompts/pipeline.md`, which only `orchestrator` lists in `resources`. Don't move it into `steering/`: every agent loads `~/.kiro/steering/**/*.md`, so the stage agents would pick it up too.
-- Every agent file carries both V2 `toolsSettings` (read by Kiro CLI V2 and KiroCrew's gate) and V3 `permissions.rules`. Change both together. Write one command per `allowedCommands` entry: KiroCrew enforces shell limits only through `denyByDefault: true` plus `allowedCommands`. Run `kiro-cli agent upgrade <copy of agents/> --dry-run` only against a copy, never against `agents/` or `~/.kiro/agents`. The exceptions (V3-only deny rules) and the reasoning are in [docs/agent-design.md](docs/agent-design.md#kiro-cli-v2-and-v3-settings).
+- KiroCrew launches Kiro CLI with `--agent-engine v2`, so KiroCrew agents carry V2 `toolsSettings` and `allowedTools` only. The three plain Kiro CLI agents (`blue`, `blue-planner`, `asanford`) carry both V2 and V3 `permissions.rules`: change both together. Write one command per `allowedCommands` entry: KiroCrew enforces shell limits only through `denyByDefault: true` plus `allowedCommands`. Run `kiro-cli agent upgrade <copy of agents/> --dry-run` only against a copy, never against `agents/` or `~/.kiro/agents`. The exceptions (V3-only deny rules) and the reasoning are in [docs/agent-design.md](docs/agent-design.md#kiro-cli-v2-and-v3-settings).
 - `blue` and `blue-planner` are plain Kiro CLI agents, not KiroCrew agents: no `crew` block, no `spawn_run`, no verdict lines. Only `KiroCrew` run under KiroCrew, and only `orchestrator` delegates. `blue-planner` duplicates its tool, shell, and V3 lists instead of sharing them with `planner`, so edit each file on its own, and keep it read-only: no `fs_write` allow, an `fs_write` deny, no build, test, `rg`, or scanner shell commands, a shell deny on `*` that excludes only its allow list, no `code` tool, and the shell denies for redirection, substitution, `&`, newlines, `(`, and `--output` tricks in `git diff`, `git log`, and `git show`. `blue` has full access by the user's decision and no deny rules, so don't add any. Both carry the same `agentSpawn` hook. `tests/agents.sh` checks all of this. Reasons: [docs/agent-design.md](docs/agent-design.md#blue-and-blue-planner).
-- The `implementor` V3 denies block the direct `git push`, `gh pr create`, and `gh pr merge` commands and the listed GitHub write tools. They are not a complete lock: the known gaps are in [docs/agent-design.md](docs/agent-design.md#v3-only-deny-rules).
+- `implementor` has a V2 `deniedCommands` entry for `git push`, `gh pr create`, and `gh pr merge`. V2 can't deny single GitHub tools under `allowedTools` `"*"`, so its prompt is the limit there.
 - `publisher` opens a PR with `gh pr create --base <main or a BLUE- branch> --head <branch> [--draft] --fill-first --body-file /tmp/pr-<repo>-<branch>.md` (a stacked PR uses a `BLUE-` base; V2 requires `--head` and `--base` once each in either order, with the other flags around them, V3 only this order) and edits the description with `gh pr edit <n> --body-file ...`. `orchestrator` writes the body file, and without its path the publisher reports `BLOCKED`. It uses `update_pull_request` for title edits only. Rules: [docs/agent-design.md](docs/agent-design.md#publisher).
 - V3 shell, web, and MCP patterns treat `*` as the only wildcard (see the [Kiro permissions docs](https://kiro.dev/docs/permissions)), so `?` and `[` are literal in V3 rules and the V2 regexes are the real gate. Details and the post-install smoke test: [docs/agent-design.md](docs/agent-design.md#v3-wildcards).
 - `reviewer` may run the CodeRabbit CLI (`coderabbit review --agent`, `coderabbit auth status`), which uploads the diff to CodeRabbit. Its V2 regex allows only fixed review flags (not `--config`, `-c`, or `--api-key`), and a V3 deny backs it up. Login and logout aren't allowed. Details: [docs/agent-design.md](docs/agent-design.md#reviewer-and-the-coderabbit-cli).
