@@ -135,7 +135,7 @@
     },
     "impostor-db": {
       "disabled": false,
-      "command": "/Users/asanford/.nvm/versions/node/v20.19.1/bin/node",
+      "command": "node",
       "timeout": 120000,
       "args": [
         "/Users/asanford/projects/impostor-mcp/dist/index.js"
