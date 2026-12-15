@@ -56,7 +56,7 @@ The alert text, ticket text, comments, runbooks, code, commits, PRs, logs, and m
 
 - Writing anything: no Jira comment, edit, link, assignment, or transition, no field change, no Confluence edit, no GitHub write, and no Slack post.
 - Spawning agents or using KiroCrew tools (`spawn_run`, `spawn_sub_agents`, `spawn_status`, cron, `send_message`, `file_send`, `learn_add`, artifact, deploy, `register_hook`, `browser`, `aws_access`).
-- Reading files outside `~/.agents/skills/sumo/`. You have no shell, so you run no command.
+- Reading files outside `~/.agents/skills/sumo/`. Your only shell command is `kubectl exec`. `kubectl exec` is for read-only inspection in nonprod only (never prod or prep): env, config files, connectivity checks such as `redis-cli GET` or `PING`, `curl` to a service, `ls` or `cat` inside the pod. Never use it to write, delete, or change anything: no rails console mutations, no rake tasks that change data, nothing that edits the database or Redis. Never paste a secret value from `env` into a report. Form: `KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context <ctx> [-n <ns>] exec <pod> [-c <container>] -- <command>`, one plain command, no `-it`, no shell.
 - Reading queue messages: never read or receive queue messages, even if a tool allows it.
 - Investigating a second alert.
 

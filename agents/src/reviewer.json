@@ -111,6 +111,9 @@
           "$splice": "shell-kubectl-read"
         },
         {
+          "$splice": "shell-kubectl-exec"
+        },
+        {
           "$splice": "shell-helm-read"
         },
         {
@@ -146,6 +149,9 @@
           },
           {
             "$splice": "shell-kubectl-read-match"
+          },
+          {
+            "$splice": "shell-kubectl-exec-match"
           },
           {
             "$splice": "shell-helm-read-match"
@@ -208,6 +214,9 @@
         "$splice": "shell-kubectl-read-deny-rules"
       },
       {
+        "$splice": "shell-kubectl-exec-deny-rules"
+      },
+      {
         "$splice": "shell-kubectl-logs-deny-rules"
       },
       {
@@ -224,6 +233,9 @@
           },
           {
             "$splice": "shell-kubectl-read-match"
+          },
+          {
+            "$splice": "shell-kubectl-exec-match"
           },
           {
             "$splice": "shell-helm-read-match"

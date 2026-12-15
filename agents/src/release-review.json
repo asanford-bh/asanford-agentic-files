@@ -578,6 +578,9 @@
         "$splice": "shell-kubectl-read-deny-rules"
       },
       {
+        "$splice": "shell-kubectl-exec-deny-rules"
+      },
+      {
         "$splice": "shell-kubectl-logs-deny-rules"
       },
       {

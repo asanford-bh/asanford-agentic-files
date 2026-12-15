@@ -1,0 +1,38 @@
+[
+  {
+    "capability": "shell",
+    "match": [
+      "kubectl * exec*",
+      "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * exec*"
+    ],
+    "exclude": [
+      {
+        "$splice": "shell-kubectl-exec-match"
+      }
+    ],
+    "effect": "deny"
+  },
+  {
+    "capability": "shell",
+    "match": [
+      "*kubectl*prod*exec*",
+      "*kubectl*exec*prod*",
+      "*kubectl*prep*exec*",
+      "*kubectl*exec*prep*"
+    ],
+    "exclude": [
+      "*nonprod*"
+    ],
+    "effect": "deny"
+  },
+  {
+    "capability": "shell",
+    "match": [
+      "*kubectl*exec* -i* -- *",
+      "*kubectl*exec* -t* -- *",
+      "*kubectl*exec* --stdin*",
+      "*kubectl*exec* --tty*"
+    ],
+    "effect": "deny"
+  }
+]

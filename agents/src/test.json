@@ -35,6 +35,9 @@
           "$splice": "shell-kubectl-logs"
         },
         {
+          "$splice": "shell-kubectl-exec"
+        },
+        {
           "$splice": "shell-flux-read"
         },
         "git add( [^-<>$`;|&\\n( '\"\\\\][^<>$`;|&\\n( '\"\\\\]*)+",
@@ -115,6 +118,9 @@
           },
           {
             "$splice": "shell-kubectl-logs-match"
+          },
+          {
+            "$splice": "shell-kubectl-exec-match"
           },
           {
             "$splice": "shell-flux-read-match"
@@ -413,6 +419,9 @@
         "$splice": "shell-kubectl-read-deny-rules"
       },
       {
+        "$splice": "shell-kubectl-exec-deny-rules"
+      },
+      {
         "$splice": "shell-flux-read-deny-rules"
       },
       {
@@ -462,6 +471,9 @@
           },
           {
             "$splice": "shell-kubectl-logs-match"
+          },
+          {
+            "$splice": "shell-kubectl-exec-match"
           },
           {
             "$splice": "shell-flux-read-match"

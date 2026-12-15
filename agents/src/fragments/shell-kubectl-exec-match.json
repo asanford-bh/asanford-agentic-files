@@ -1,0 +1,6 @@
+[
+  "kubectl --context * exec * -- *",
+  "kubectl --context * -n * exec * -- *",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * exec * -- *",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -n * exec * -- *"
+]

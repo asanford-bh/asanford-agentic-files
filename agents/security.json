@@ -872,7 +872,6 @@
       {
         "capability": "shell",
         "match": [
-          "kubectl * exec*",
           "kubectl * port-forward*",
           "kubectl * proxy*",
           "kubectl * attach*",
@@ -900,7 +899,6 @@
           "kubectl * cordon*",
           "kubectl * taint*",
           "kubectl --context *'* get *",
-          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * exec*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * port-forward*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * proxy*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * attach*",
@@ -1017,11 +1015,9 @@
           "kubectl --context * --l*",
           "kubectl --context * --m*",
           "kubectl --context * --o*",
-          "kubectl --context * --p*",
           "kubectl --context * --q*",
           "kubectl --context * --r*",
           "kubectl --context * --s*",
-          "kubectl --context * --t*",
           "kubectl --context * --u*",
           "kubectl --context * --v*",
           "kubectl --context * --w*",
@@ -1056,11 +1052,9 @@
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --l*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --m*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --o*",
-          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --p*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --q*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --r*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --s*",
-          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --t*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --u*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --v*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --w*",
@@ -1088,12 +1082,67 @@
       {
         "capability": "shell",
         "match": [
+          "kubectl --context * --p*",
+          "kubectl --context * --t*",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --p*",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --t*"
+        ],
+        "exclude": [
+          "kubectl --context * logs * --tail=*",
+          "kubectl --context * logs * --previous",
+          "kubectl --context * logs * --previous *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * logs * --tail=*",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * logs * --previous",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * logs * --previous *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
           "kubectl --context * --n*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --n*"
         ],
         "exclude": [
           "kubectl --context * --namespace *",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --namespace *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "kubectl * exec*",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * exec*"
+        ],
+        "exclude": [
+          "kubectl --context * exec * -- *",
+          "kubectl --context * -n * exec * -- *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * exec * -- *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -n * exec * -- *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*kubectl*prod*exec*",
+          "*kubectl*exec*prod*",
+          "*kubectl*prep*exec*",
+          "*kubectl*exec*prep*"
+        ],
+        "exclude": [
+          "*nonprod*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*kubectl*exec* -i* -- *",
+          "*kubectl*exec* -t* -- *",
+          "*kubectl*exec* --stdin*",
+          "*kubectl*exec* --tty*"
         ],
         "effect": "deny"
       },
