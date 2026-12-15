@@ -137,7 +137,7 @@ Before stage 4, look for test files with read-only commands (`git ls-files`). Th
 
 ## Attempts
 
-An attempt is one pass at the work by the agent that does it (`implementor` or `test`). The first run is attempt 1. When a later check sends the work back (a finding, a failing test or CI check, a publisher overlap, a rejected "Uncoverable lines" entry, or an OPEN CodeRabbit thread), the rerun is the next attempt. Count attempts per pipeline run. There are at most 3:
+An attempt is one pass at the work by the agent that does it (`implementor` or `test`). The first run is attempt 1. When a later check sends the work back (a finding, a failing test or CI check, a publisher overlap, a rejected "Uncoverable lines" entry, or an OPEN CodeRabbit thread), the rerun is the next attempt. Count attempts per pipeline run. Label every rerun of a stage `attempt <n>: <short reason>` in the `label` of its `spawn_run` call (for example `attempt 2: reviewer NEEDS_CHANGES, rollback re-ran seed`), so the dashboard and `spawn_list` show it. The first run is attempt 1 and needs no reason. After every run completes, record it as "Run ledger" in orchestrator.md says. There are at most 3:
 
 | Attempt | Model |
 | -- | -- |
@@ -203,6 +203,7 @@ The PRs are squash-merged. When the base PR merges and its branch is deleted on 
 `spawn_run` sessions don't keep context, so every stage prompt must include:
 
 - the full plan, or for `planner` the research question, the repos to read, and any answers that matter to it
+- the line `attempt: <n>` for a rerun, with the reason it was rerun
 - the ticket key, the one ticket of the run (it is also the ticket of that run's credit row, see "Kiro Credits per Ticket" in orchestrator.md; a run with no ticket or several adds no row)
 - the repo's absolute path
 - the branch name

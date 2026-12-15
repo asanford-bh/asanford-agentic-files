@@ -103,7 +103,7 @@ When the prompt includes a table of CodeRabbit threads (comment ID, `ADDRESSED` 
 
 ## Report
 
-Put any warning above the verdict line. End with exactly one verdict line:
+Put any warning above the verdict line. Just before the verdict line, write `retries: <n>`, then one short line for each retry you made inside this run (the command or step, why it failed, and that you retried it), or just `retries: 0`. End with exactly one verdict line:
 
 - `PUBLISHED: PR #<number> <url>, rebased <old short hash> -> <new short hash>` when the branch is pushed, the PR is open, and you rebased it before the first push.
 - `PUBLISHED: PR #<number> <url>, not rebased` when the branch is pushed, the PR is open, and you didn't rebase it (no new commits on `origin/main`, or a later attempt or branch update on a published branch). After a branch update, name the `origin/<branch>` short hash in the line above the verdict.

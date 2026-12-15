@@ -60,4 +60,6 @@ Report, in this order: the branch name, the test commit SHAs, the tests you adde
 
 Use `TESTS_FAIL` when any test fails, a test you added didn't run, the mutation check isn't done, or a changed line that isn't in your "Uncoverable lines" list is uncovered; otherwise `TESTS_PASS`. Your list is a proposal: `orchestrator` gets the user's approval before the PR, so a line in it doesn't fail your verdict.
 
+Before the verdict line, write `retries: <n>`, then one short line for each retry you made inside this run (the command or step, why it failed, and that you retried it), or just `retries: 0`.
+
 Finish your response with exactly one verdict line, on its own and with nothing after it: `TESTS_PASS` or `TESTS_FAIL`.

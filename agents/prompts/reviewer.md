@@ -12,4 +12,6 @@ Tag each finding `code` or `tests`, so `orchestrator` sends it to `implementor` 
 
 Use `NEEDS_CHANGES` when any requirement is missing or partial, or any flagged issue must be fixed; otherwise `APPROVED`. A flag on an "Uncoverable lines" entry or list (step 6) alone doesn't make the verdict `NEEDS_CHANGES`: `orchestrator` shows those flags to the user with the proposed entries. Every other flagged issue still gives `NEEDS_CHANGES`.
 
+Before the verdict line, write `retries: <n>`, then one short line for each retry you made inside this run (the command or step, why it failed, and that you retried it), or just `retries: 0`.
+
 Finish your response with exactly one verdict line, on its own and with nothing after it: `APPROVED` or `NEEDS_CHANGES`.

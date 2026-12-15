@@ -15,4 +15,6 @@ A coverage check that step 4 says the verdict ignores counts as passed below, th
 
 Use `CI_PENDING` when any check is still queued or running and none has failed, `CI_FAIL` when any check failed, coverage misses the steering rules (approved lines left out), or any CodeRabbit thread is OPEN (including one reopened by (b)), and `CI_PASS` when all checks passed and no CodeRabbit thread is OPEN.
 
+Before the verdict line, write `retries: <n>`, then one short line for each retry you made inside this run (the command or step, why it failed, and that you retried it), or just `retries: 0`.
+
 Finish your response with exactly one verdict line, on its own and with nothing after it: `CI_PASS`, `CI_FAIL`, or `CI_PENDING`.

@@ -61,6 +61,8 @@ Start with a list of:
 - on a later attempt for a rejected "Uncoverable lines" entry, the prompt gives the entry and the user's decision: change the code so a test can cover that line, and say what changed
 - anything left undone, and why
 
+Before the verdict line, write `retries: <n>`, then one short line for each retry you made inside this run (the command or step, why it failed, and that you retried it), or just `retries: 0`.
+
 End the report with exactly one verdict line, and nothing after it:
 
 - `IMPLEMENTED` when the requested work is done.

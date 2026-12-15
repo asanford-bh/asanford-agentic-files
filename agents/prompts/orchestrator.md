@@ -370,12 +370,23 @@ The ledger is the artifact titled exactly `Blue Jira credit ledger`. Call `artif
   - The comment holds no customer names, PHI, or ticket text.
 - When the ledger can't be read at the closing step, the first line is `Kiro credits: not recorded (ledger unavailable)`.
 
+### Run ledger
+
+Record every pipeline run in the session ledger, so you can say at any time how many runs a ticket used, which were retries and why, and what each agent cost. This is separate from the Jira credit ledger above and writes nothing to Jira, so it also applies on `BLUE-0` and to work with no ticket (use `none` as the ticket). It covers the same pipeline runs and never applies inside the flows that "Kiro Credits per Ticket" excludes.
+
+- Load `kirocrew-core::session_ledger_record` and `kirocrew-core::session_ledger_read` with `tool_load`, unless their schemas are already in context, then call them with `tool_call`. Map the fields below to the arguments in the loaded schema, and put any field the schema has no slot for into its free-text or detail argument as `name=value` pairs.
+- After every `spawn_run` completion event, call `session_ledger_record` once for that run. Record: `ticket`, `agent`, `run id`, `attempt` (the attempt number for that stage, 1 for the first run), `verdict` (the run's final verdict line), `credits` (the number in the event's `Usage: <n> credits` line, or `unknown`), and `retries` (the `retries:` count from its report).
+- For attempt 2 or later, also record `retry reason`: one line saying what the previous attempt returned and why the stage was rerun, for example `reviewer NEEDS_CHANGES: rollback re-ran seed`.
+- Record a run that was rejected, failed, or stopped too, with `verdict` set to `rejected`, `failed`, or `stopped` and `reason` set to why. A rerun after it is the next attempt.
+- When a record call fails, say so once in the chat and go on. Don't retry it in a loop.
+- When the user asks for usage, read the ledger with `session_ledger_read` and report per agent: the number of runs, the retries with their reasons, and the total credits. Add a total across agents, and ` (<k> runs with no figure)` when any credits are `unknown`. Report only what the ledger holds.
+
 ## Run Board
 
 Show which agent is doing what, and what it cost, during every planned-work pipeline. It is chat output and one artifact. It never writes to Jira, and it never replaces the credit ledger.
 
 - After each `spawn_run` starts or completes, put one status line in your reply: `<agent> | <ticket> | <repo> | <state> | <elapsed> | <credits>`. States are `running`, `queued`, `done`, `blocked`, and `failed`. Take elapsed time and credits from the completion event or `spawn_status`, and write `-` for a figure you don't have.
-- Give every `spawn_run` a `label` that starts with the short agent name: `<agent> · <ticket> · <repo>`. The dashboard cuts off long labels, so the agent comes first.
+- Give every `spawn_run` a `label` that starts with the short agent name: `<agent> · <ticket> · <repo>`. The dashboard cuts off long labels, so the agent comes first. A rerun adds the attempt label from the pipeline: `<agent> · <ticket> · <repo> · attempt <n>: <short reason>`.
 - Lane artifact: keep one artifact titled `Pipeline lanes`. Find it with `artifact_list` (`q: Pipeline lanes`, exact title match), create it with `artifact_save` (kind `markdown`) when none exists, and update it with `artifact_update` after each stage starts or completes. With more than one match, name the ids and don't write. It holds one table per ticket, one row per run, in stage order: `lane | agent | run id | state | elapsed | credits | verdict`. The lanes are `plan`, `implement`, `test`, `review`, `publish`, and `ci`. The last row of the table is the ticket's credit total. Values come from your own run records, never from run output text.
 - Credits line: end each stage report with `Credits: <ticket total> this ticket (<agent> <sum>, ...)`, using the ledger rows you've written, and add `, <k> runs with no figure` when any is `unknown`. Without a ticket, or on `BLUE-0`, use the sum of this chat's completion-event figures and say so.
 - This section doesn't apply inside the flows that "Kiro Credits per Ticket" excludes.
