@@ -2,14 +2,16 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Watch one draft pull request until its release date and wake the pipeline chat once.
+"""Watch one draft pull request until the release before it ships and wake the pipeline chat once.
 
-A no-LLM KiroCrew script cron for a draft prep or prod Flux pull request. Every run reads the pull
-request with `gh` and ends the job with exactly one message (raises Done) when:
+A no-LLM KiroCrew script cron for a draft prep or prod Flux pull request. `release_date` is the date of
+the scheduled release that does NOT contain this pull request. Every run reads the pull request with
+`gh`. It wakes the chat with one message (raises Done) only when:
 
-- the pull request is no longer a draft, or was merged or closed
-- today's date (America/New_York) is on or after release_date: the draft is ready to flip
+- it is WAKE_HOUR or later (America/New_York) on or after release_date: that release has shipped
 - the job arguments were bad
+
+A pull request that was merged, closed or is no longer a draft ends the job without a message.
 
 Otherwise it raises Skip. It never changes the pull request: only the user decides to flip a draft.
 
@@ -37,6 +39,8 @@ from kiro_crew.cron_script import Done, Skip
 TIMEZONE = "America/New_York"
 ACT_LINE = "Act on this as Release Watch in pipeline.md says."
 GH_TIMEOUT_SECS = 30
+# Hour (America/New_York) on the release date after which the release counts as shipped.
+WAKE_HOUR = 17
 
 # Owner: no leading "-". Repo: no leading "-", and never "." or "..". Matched with fullmatch, because
 # "$" also matches before a trailing newline.
@@ -85,15 +89,14 @@ def check(message, gh, now):
     if rc != 0:
         raise RuntimeError("gh pr view failed (exit %s): %s" % (rc, err.strip()[:200]))
     view = json.loads(out)
-    if view.get("state") in ("MERGED", "CLOSED"):
-        raise _done("%s: the pull request is %s." % (label, view["state"].lower()))
-    if not view.get("isDraft"):
-        raise _done("%s: the pull request is no longer a draft." % label)
+    if view.get("state") in ("MERGED", "CLOSED") or not view.get("isDraft"):
+        # Nothing left to flip; end without waking the chat.
+        raise Done()
 
-    today = datetime.datetime.fromtimestamp(now(), ZoneInfo(TIMEZONE)).date()
-    if today >= release_date:
+    local = datetime.datetime.fromtimestamp(now(), ZoneInfo(TIMEZONE))
+    if (local.date(), local.hour) >= (release_date, WAKE_HOUR):
         raise _done(
-            "%s: the release date %s has passed and the draft is ready to flip." % (label, release_date.isoformat())
+            "%s: the %s release has shipped, so this draft can be flipped to ready." % (label, release_date.isoformat())
         )
     raise Skip()
 

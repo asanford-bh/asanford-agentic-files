@@ -114,20 +114,20 @@ The rules for every agent are in the steering `tests.md` ("Uncoverable Code"). `
 
 After stage 7 ends with `CI_PASS` for a full PR and no push follows:
 
-1. Arm `~/.kiro/crew/crons/review_watch.py:run` like [CI Watch](#ci-watch), step 3: name `review-watch <owner>/<repo>#<pr>`, message `{"repo":"<owner>/<repo>","pr":<n>,"sha":"<head sha>","armed_at":<date +%s>}`, `every: 3600`, `strict_schedule: true`, `timeout: 90`, `timeout_secs: 120`, `auto_pause_after_failures: 0`, `alert_after_failures: 3`. One job per PR. Remove it at the final stop, or when a push moves the head.
+1. Arm `~/.kiro/crew/crons/review_watch.py:run` like [CI Watch](#ci-watch), step 3: name `review-watch <owner>/<repo>#<pr>`, message `{"repo":"<owner>/<repo>","pr":<n>,"sha":"<head sha>","armed_at":<date +%s>}`, `every: 3600`, `strict_schedule: true`, `timeout: 90`, `timeout_secs: 120`, `auto_pause_after_failures: 0`, `alert_after_failures: 3`. One job per PR, kept across pushes. Remove it at the final stop.
 2. QA handoff: when Atlassian tools are available, post one Jira comment with the test chart or build to verify and what to check. Tell the user the same. Never change the ticket status. `BLUE-0` skips the comment.
-3. Stop. The job ends with one message when the PR is approved, merged, closed, the head moved, or 7 days passed.
+3. Stop. The job wakes this chat only when the PR is approved, and ends quietly if it is merged or closed. On the wake, tell the user it's approved. The user merges.
 
 ## Promotion
 
-Runs on the review watch wake (approved or merged). Chart repos only; skip it for other repos.
+Runs when the user says the PR is merged. Chart repos only; skip it for other repos.
 
 1. Read the real published chart version live. Don't use the test version.
 2. `implementor` re-pins every nonprod env that runs this PR's test chart to the real version. Then it opens the remaining nonprod pins, in the order the user gives. Each goes through `reviewer`, `publisher` and a Flux PR, as [Cluster Test](#cluster-test) step 3 says. The user merges them.
-3. Open the prep and prod Flux PRs the same way, through `publisher`. Read `~/.kiro/crew/crons/release_schedule.json` (ordered `{"name","date"}` entries). A name is YYMM of the release date plus a letter for its order in that month (`a`, `b`, `c`). The letter `c` for a third release in a month is inferred, not confirmed. A `null` name (the 2026-12-16 entry) means the name is unknown, never guess one. The next release date is the first entry on or after today (America/New_York). The target release is the first entry on or after that date.
-4. Create the prep and prod PRs as drafts when the release before the target hasn't shipped yet, that is, when the latest schedule date still in the future at creation time is that preceding release's date. Otherwise open them as normal PRs.
-5. For each draft, arm `~/.kiro/crew/crons/release_watch.py:run` with name `release-watch <owner>/<repo>#<pr>`, message `{"repo":"<owner>/<repo>","pr":<n>,"release_date":"<YYYY-MM-DD of the preceding release>"}`, `every: 3600`, `strict_schedule: true`, `timeout: 90`, `timeout_secs: 120`, `auto_pause_after_failures: 0`, `alert_after_failures: 3`. One job per PR. Remove it at the final stop.
-6. On the release wake (the date passed): ask the user before flipping each draft. Only after their yes, run `publisher` to run `gh pr ready <n>`. Never flip a draft without the yes, and never merge.
+3. Open the prep and prod Flux PRs the same way, through `publisher`. Read `~/.kiro/crew/crons/release_schedule.json` (ordered `{"name","date"}` entries). A name is YYMM of the release date plus a letter for its order in that month (`a`, `b`, `c`; `c` is inferred, not confirmed). A `null` name means the name is unknown: never guess one. The waiting release is the first entry dated today or later (America/New_York). It doesn't contain these PRs; they ship in the entry after it.
+4. Create the prep and prod PRs as drafts, so they don't merge before the waiting release ships.
+5. For each draft, arm `~/.kiro/crew/crons/release_watch.py:run` with name `release-watch <owner>/<repo>#<pr>`, message `{"repo":"<owner>/<repo>","pr":<n>,"release_date":"<the waiting release's YYYY-MM-DD>"}`, `every: 3600`, `strict_schedule: true`, `timeout: 90`, `timeout_secs: 120`, `auto_pause_after_failures: 0`, `alert_after_failures: 3`. One job per PR. It wakes this chat at 17:00 ET on that date or later, and ends quietly if the PR is merged, closed or no longer a draft. Remove it at the final stop.
+6. On the release wake (the waiting release has shipped): ask the user before flipping each draft. Only after their yes, run `publisher` to run `gh pr ready <n>`. Never flip a draft without the yes, and never merge.
 
 ## Cluster Test
 

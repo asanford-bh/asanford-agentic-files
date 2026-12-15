@@ -2,17 +2,16 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Watch one pull request for a review outcome and wake the pipeline chat once.
+"""Watch one pull request until it is approved and wake the pipeline chat once.
 
 A no-LLM KiroCrew script cron. Every run reads the pull request with `gh` and stays silent (raises Skip)
-until something ends the wait. It then ends the job with exactly one message (raises Done):
+until it is approved. It wakes the chat with one message (raises Done) only when:
 
 - the pull request is approved (reviewDecision APPROVED, or a `policy-bot` check that passed)
-- the pull request was merged
-- the pull request was closed
-- the head moved to another commit
-- TIMEOUT_SECS passed since the job was armed
 - the job arguments were bad
+
+A merged or closed pull request ends the job without a message. A new head doesn't end it, and it has
+no time limit. `sha` is kept in the arguments for the job name and is not checked.
 
 The job message is JSON, for example:
 
@@ -34,7 +33,6 @@ import time
 
 from kiro_crew.cron_script import Done, Skip
 
-TIMEOUT_SECS = 7 * 24 * 3600
 APPROVAL_GATE = "policy-bot"
 ACT_LINE = "Act on this as Review Watch in pipeline.md says."
 CLOCK_SKEW_SECS = 300
@@ -109,14 +107,10 @@ def check(message, gh, now):
         raise RuntimeError("gh pr view failed (exit %s): %s" % (rc, err.strip()[:200]))
     view = json.loads(out)
     if view.get("state") in ("MERGED", "CLOSED"):
-        raise _done("%s: the pull request is %s." % (label, view["state"].lower()))
-    head = view.get("headRefOid")
-    if head != sha:
-        raise _done("%s: the head moved from %s to %s." % (label, sha[:7], str(head)[:7]))
+        # The user handles a merged or closed PR; end without waking the chat.
+        raise Done()
     if view.get("reviewDecision") == "APPROVED" or _gate_passed(gh, repo, pr):
         raise _done("%s: the pull request is approved." % label)
-    if current >= armed_at + TIMEOUT_SECS:
-        raise _done("%s: not approved after %d days." % (label, TIMEOUT_SECS // 86400))
     raise Skip()
 
 
