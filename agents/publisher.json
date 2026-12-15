@@ -156,6 +156,7 @@
         "gh pr list( [^\\s\"'\\\\$`;&|<>(){}*?\\[]+)*",
         "gh pr create( --draft| --fill-first| --body-file /tmp/pr-[A-Za-z0-9._-]+\\.md){0,3}( --head BLUE-[0-9]+-[A-Za-z0-9._/-]+( --draft| --fill-first| --body-file /tmp/pr-[A-Za-z0-9._-]+\\.md){0,3} --base (main|BLUE-[0-9]+-[A-Za-z0-9._/-]+)| --base (main|BLUE-[0-9]+-[A-Za-z0-9._/-]+)( --draft| --fill-first| --body-file /tmp/pr-[A-Za-z0-9._-]+\\.md){0,3} --head BLUE-[0-9]+-[A-Za-z0-9._/-]+)( --draft| --fill-first| --body-file /tmp/pr-[A-Za-z0-9._-]+\\.md){0,3}",
         "gh pr edit [0-9]+ --body-file /tmp/pr-[A-Za-z0-9._-]+\\.md",
+        "gh pr ready [0-9]+",
         "gh auth status"
       ],
       "denyByDefault": true

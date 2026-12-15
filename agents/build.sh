@@ -6,7 +6,7 @@
 #   agents/build.sh --check       build into a temp dir and fail with a diff if agents/*.json differ
 #
 # Install copies agents/*.json into ~/.kiro/agents, steering/*.md into ~/.kiro/steering, and
-# crons/*.py into ~/.kiro/crew/crons. They are copies because KiroCrew refuses a symlinked agent
+# crons/*.py and crons/*.json into ~/.kiro/crew/crons. They are copies because KiroCrew refuses a symlinked agent
 # spec and `kiro-cli chat --v3` skips symlinked steering files (kirodotdev/Kiro#9787). Prompts are
 # not copied: agents load them from this repo through file:// resources.
 #
@@ -158,15 +158,18 @@ backup_path() {
   echo "$backup"
 }
 
-# install_dir <source dir> <glob suffix> <target dir>: copy each file, back up a changed target,
+# install_dir <source dir> <glob suffixes, space separated> <target dir>: copy each file, back up a changed target,
 # and remove copies installed earlier whose source is gone (tracked in a manifest per target dir).
 install_dir() {
   local source_dir="$1" suffix="$2" target_dir="$3"
   local src name dest old_name manifest
   local -a files names=()
+  local suffix_item
   mkdir -p "$target_dir"
   manifest="$target_dir/$MANIFEST_NAME"
-  files=("$source_dir"/*"$suffix")
+  for suffix_item in $suffix; do
+    files+=("$source_dir"/*"$suffix_item")
+  done
   for src in "${files[@]}"; do
     name="$(basename "$src")"
     dest="$target_dir/$name"
@@ -201,5 +204,5 @@ install_dir() {
 
 install_dir "$AGENTS_DIR" .json "${KIRO_AGENTS_DIR:-$HOME/.kiro/agents}"
 install_dir "$REPO_DIR/steering" .md "${KIRO_STEERING_DIR:-$HOME/.kiro/steering}"
-install_dir "$REPO_DIR/crons" .py "${KIROCREW_CRONS_DIR:-$HOME/.kiro/crew/crons}"
+install_dir "$REPO_DIR/crons" ".py .json" "${KIROCREW_CRONS_DIR:-$HOME/.kiro/crew/crons}"
 echo "installed. Start a new chat to pick up agent changes."

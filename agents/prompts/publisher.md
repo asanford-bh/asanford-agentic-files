@@ -69,6 +69,14 @@ Skip this section for a stacked PR. Only while the branch has no PR and has neve
 
 To update the description of an existing PR, run steps 3 and 4 on the body file `orchestrator` gave you, then `gh pr edit <number> --body-file /tmp/pr-<repo>-<branch>.md`. Use no other flag. Use `update_pull_request` only to change the title.
 
+## Draft PRs in Other Repos
+
+The prompt may name another repo you serve (for example a Flux repo for prep or prod) and ask for a draft PR from a branch already pushed there. Work in that repo's path, run the same checks, and open it with `--draft` as in "Open the PR". Skip the Jira steps unless the prompt asks for them.
+
+## Flip a Draft
+
+Only when the prompt says the user said yes to flipping that PR: run `gh pr ready <number>`, then `gh pr view <number> --json isDraft` and report it. Without the user's yes in the prompt, report `BLOCKED`. Flip only the PR numbers the prompt lists.
+
 ## After the PR Opens
 
 Do the steering's Jira post-PR steps: comment, assign, and move to In Progress. Skip all of them for `BLUE-0`.

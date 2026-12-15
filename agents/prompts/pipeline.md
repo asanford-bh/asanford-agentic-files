@@ -46,6 +46,8 @@ The pipeline that `orchestrator` runs for planned work. `orchestrator` is the on
 | `ci-reviewer` | `CI_PASS` | Report done. If no push or branch update follows, remove this PR's `ci-watch` job as [CI Watch](#ci-watch) says |
 | `ci-reviewer` | `CI_PENDING` | Send the user the pending report, then follow [CI Watch](#ci-watch) |
 | `ci-reviewer` | `CI_FAIL` | Remove a `ci-watch` job left on this head ([CI Watch](#ci-watch)). Back to stage 3 (with the CodeRabbit thread list, if it has one), then stages 4 and 5 (each gate applies), then `publisher` pushes to the same PR (and, if the branch is behind `main`, updates it in that same run after the push), then stage 7 |
+| wake | `Review watch ...` message | Approved: run [Promotion](#promotion). Merged: run [Promotion](#promotion) if it hasn't run. Closed or head moved: report it and stop |
+| wake | `Release watch ...` message | Draft no longer a draft, merged or closed: remove the job and report. Release date passed: ask the user before flipping, as [Promotion](#promotion) says |
 | `test` (cluster) | `CLUSTER_PASS` | Report it. Re-pin after the chart PR merges, as [Cluster Test](#cluster-test) says |
 | `test` (cluster) | `CLUSTER_PENDING` | Tell the user what is still rolling out. Run `test` again when the user says to. Not an attempt |
 | `test` (cluster) | `CLUSTER_FAIL` | Back to stage 3 for the chart with the report, then stages 4 and 5, `publisher`, stage 7, and a new pin. When the report blames the Flux pin, redo the pin instead |
@@ -107,6 +109,25 @@ The rules for every agent are in the steering `tests.md` ("Uncoverable Code"). `
 7. `cron_list` shows only this chat's jobs. The job's message starts a turn only in a dashboard chat whose tab is open. In a Slack or Discord chat, or with the tab closed, it arrives as a notification and the pipeline waits for the user.
 
 8. A draft PR skips stage 7, so it has no job. The CodeRabbit loop is unchanged. Branch updates wait for the job as [Keep Published Branches Current](#keep-published-branches-current) says.
+
+## Review Watch
+
+After stage 7 ends with `CI_PASS` for a full PR and no push follows:
+
+1. Arm `~/.kiro/crew/crons/review_watch.py:run` like [CI Watch](#ci-watch), step 3: name `review-watch <owner>/<repo>#<pr>`, message `{"repo":"<owner>/<repo>","pr":<n>,"sha":"<head sha>","armed_at":<date +%s>}`, `every: 3600`, `strict_schedule: true`, `timeout: 90`, `timeout_secs: 120`, `auto_pause_after_failures: 0`, `alert_after_failures: 3`. One job per PR. Remove it at the final stop, or when a push moves the head.
+2. QA handoff: when Atlassian tools are available, post one Jira comment with the test chart or build to verify and what to check. Tell the user the same. Never change the ticket status. `BLUE-0` skips the comment.
+3. Stop. The job ends with one message when the PR is approved, merged, closed, the head moved, or 7 days passed.
+
+## Promotion
+
+Runs on the review watch wake (approved or merged). Chart repos only; skip it for other repos.
+
+1. Read the real published chart version live. Don't use the test version.
+2. `implementor` re-pins every nonprod env that runs this PR's test chart to the real version. Then it opens the remaining nonprod pins, in the order the user gives. Each goes through `reviewer`, `publisher` and a Flux PR, as [Cluster Test](#cluster-test) step 3 says. The user merges them.
+3. Open the prep and prod Flux PRs the same way, through `publisher`. Read `~/.kiro/crew/crons/release_schedule.json` (ordered `{"name","date"}` entries; a `null` name means the name is unknown, never guess one). The next release date is the first entry on or after today (America/New_York). The target release is the first entry on or after that date.
+4. Create the prep and prod PRs as drafts when the release before the target hasn't shipped yet, that is, when the latest schedule date still in the future at creation time is that preceding release's date. Otherwise open them as normal PRs.
+5. For each draft, arm `~/.kiro/crew/crons/release_watch.py:run` with name `release-watch <owner>/<repo>#<pr>`, message `{"repo":"<owner>/<repo>","pr":<n>,"release_date":"<YYYY-MM-DD of the preceding release>"}`, `every: 3600`, `strict_schedule: true`, `timeout: 90`, `timeout_secs: 120`, `auto_pause_after_failures: 0`, `alert_after_failures: 3`. One job per PR. Remove it at the final stop.
+6. On the release wake (the date passed): ask the user before flipping each draft. Only after their yes, run `publisher` to run `gh pr ready <n>`. Never flip a draft without the yes, and never merge.
 
 ## Cluster Test
 
@@ -187,6 +208,8 @@ Branch policy (linear history, rebase, force-push, merge commits) is in the `git
 | Branch update (`update_pull_request_branch`) | At most 1 per PR. Not counted as an attempt | Report the behind count to the user and stop |
 | CI watch (`ci-watch` cron job, after `CI_PENDING`) | One job per head SHA, at most 6 per PR in this chat. Checks every 5 minutes with no model turn, one wake per job, 2 hour cap, 30 minutes with no checks. Not counted as an attempt | The job removes itself and its message says why. A head whose job ended gets no new one: report and stop |
 | Cluster test (`test` with `mode: cluster`) | At most 3 runs per pin. `CLUSTER_FAIL` counts as an attempt, `CLUSTER_PENDING` doesn't | Report the last report and ask the user how to proceed |
+| Review watch (`review-watch` cron job) | One job per PR, checks hourly with no model turn, one wake, 7 day cap. Not an attempt | The job removes itself. Report and stop |
+| Release watch (`release-watch` cron job) | One job per draft prep or prod PR, checks hourly, one wake. Never flips the PR | The job removes itself on the wake. Ask the user before flipping |
 | Draft PR | Not a loop | Skips stage 7, so no watch job |
 
 ## Keep Published Branches Current
