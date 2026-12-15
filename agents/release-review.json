@@ -427,10 +427,9 @@
         "git -C (repos/[A-Za-z0-9_][A-Za-z0-9._-]*|/tmp/BLUE-[0-9]+/(wt|infra)/[A-Za-z0-9_][A-Za-z0-9._-]*) branch (-r|-a|--show-current)",
         "git clone https://github\\.com/[A-Za-z0-9_][A-Za-z0-9._-]*/[A-Za-z0-9_][A-Za-z0-9._-]*\\.git /tmp/BLUE-[0-9]+/infra/[A-Za-z0-9_][A-Za-z0-9._-]*",
         "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?kubectl config get-contexts -o name",
-        "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?kubectl version --client",
-        "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?kubectl --context [A-Za-z0-9@._:/-]+ get (deployments?|deploy|(statefulset|cronjob|job|pod|replicaset|daemonset|namespace|service|configmap|event|node|serviceaccount|helmrelease|kustomization|helmchart)s?|sts|rs|ds|ns|svc|cm|ingress(es)?|hpa|sa|hr|ks|gitrepositor(y|ies))( [A-Za-z0-9_][A-Za-z0-9._-]*)?( (-n [A-Za-z0-9_][A-Za-z0-9._-]*|-A|--all-namespaces|-l [A-Za-z0-9._/-][A-Za-z0-9._/=,-]*|-o (json|yaml|wide|name)|-o 'custom-columns=[A-Za-z0-9_.,:\\[\\]*-]+'))*",
-        "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?kubectl --context [A-Za-z0-9@._:/-]+ get (deployments?|deploy|(statefulset|cronjob|job|pod|replicaset|daemonset|namespace|service|configmap|event|node|serviceaccount|helmrelease|kustomization|helmchart)s?|sts|rs|ds|ns|svc|cm|ingress(es)?|hpa|sa|hr|ks|gitrepositor(y|ies))(,(deployments?|deploy|(statefulset|cronjob|job|pod|replicaset|daemonset|namespace|service|configmap|event|node|serviceaccount|helmrelease|kustomization|helmchart)s?|sts|rs|ds|ns|svc|cm|ingress(es)?|hpa|sa|hr|ks|gitrepositor(y|ies)))+( [A-Za-z0-9_][A-Za-z0-9._-]*)?( (-n [A-Za-z0-9_][A-Za-z0-9._-]*|-A|--all-namespaces|-l [A-Za-z0-9._/-][A-Za-z0-9._/=,-]*|-o (json|yaml|wide|name)|-o 'custom-columns=[A-Za-z0-9_.,:\\[\\]*-]+'))*",
-        "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?kubectl --context [A-Za-z0-9@._:/-]+ describe (deployments?|deploy|(statefulset|cronjob|job|pod|replicaset|daemonset|namespace|service|configmap|event|node|serviceaccount|helmrelease|kustomization|helmchart)s?|sts|rs|ds|ns|svc|cm|ingress(es)?|hpa|sa|hr|ks|gitrepositor(y|ies))( [A-Za-z0-9_][A-Za-z0-9._-]*)?( (-n [A-Za-z0-9_][A-Za-z0-9._-]*|-A|--all-namespaces|-l [A-Za-z0-9._/-][A-Za-z0-9._/=,-]*))*",
+        "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?kubectl( --context [A-Za-z0-9@._:/-]+)? version( --client)?( -o (json|yaml))?",
+        "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?kubectl --context [A-Za-z0-9@._:/-]+( (-n|--namespace) [A-Za-z0-9_][A-Za-z0-9._-]*)* get (deployments?|deploy|(statefulset|cronjob|job|pod|replicaset|daemonset|namespace|service|configmap|event|node|serviceaccount|helmrelease|kustomization|helmchart)s?|sts|rs|ds|ns|svc|cm|ingress(es)?|hpa|sa|hr|ks|gitrepositor(y|ies))(,(deployments?|deploy|(statefulset|cronjob|job|pod|replicaset|daemonset|namespace|service|configmap|event|node|serviceaccount|helmrelease|kustomization|helmchart)s?|sts|rs|ds|ns|svc|cm|ingress(es)?|hpa|sa|hr|ks|gitrepositor(y|ies)))*( [A-Za-z0-9_][A-Za-z0-9._-]*)?( ((-n|--namespace) [A-Za-z0-9_][A-Za-z0-9._-]*|-A|--all-namespaces|--show-labels|-l [A-Za-z0-9._/-][A-Za-z0-9._/=,-]*|-o (json|yaml|wide|name)|-o 'custom-columns=[A-Za-z0-9_.,:\\[\\]*-]+'))*",
+        "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?kubectl --context [A-Za-z0-9@._:/-]+( (-n|--namespace) [A-Za-z0-9_][A-Za-z0-9._-]*)* describe (deployments?|deploy|(statefulset|cronjob|job|pod|replicaset|daemonset|namespace|service|configmap|event|node|serviceaccount|helmrelease|kustomization|helmchart)s?|sts|rs|ds|ns|svc|cm|ingress(es)?|hpa|sa|hr|ks|gitrepositor(y|ies))( [A-Za-z0-9_][A-Za-z0-9._-]*)?( ((-n|--namespace) [A-Za-z0-9_][A-Za-z0-9._-]*|-A|--all-namespaces|-l [A-Za-z0-9._/-][A-Za-z0-9._/=,-]*))*",
         "aws --version",
         "aws( --profile [A-Za-z0-9@._-]+)?( --region [a-z]{2}-[a-z]+-[0-9])? (ecr (describe-images|describe-repositories|list-images)|sqs (list-queues|get-queue-attributes|get-queue-url)|lambda (list-event-source-mappings|list-tags)|cloudwatch (get-metric-statistics|list-metrics))( (--(repository-name|registry-id|image-ids|queue-name-prefix|attribute-names|function-name|resource|namespace|metric-name|dimensions|start-time|end-time|period|statistics|table-name|cluster-identifier|parameter-group-name|stack-name|bucket|prefix|key|max-items|max-results|max-keys|output|no-paginate|region)( [A-Za-z0-9][A-Za-z0-9@._=,+-]*([:/][A-Za-z0-9@._=,+-]+)*)*|--queue-url https://[A-Za-z0-9][A-Za-z0-9@._=,+-]*([:/][A-Za-z0-9@._=,+-]+)*|--query '[^'|;&$<>\\\\`\"(){}\\n\\r]*'))*",
         "aws( --profile [A-Za-z0-9@._-]+)?( --region [a-z]{2}-[a-z]+-[0-9])? (dynamodb (describe-table|list-tables)|redshift (describe-clusters|describe-cluster-parameters|describe-cluster-parameter-groups)|cloudformation (list-stacks|describe-stack-resources)|s3api (list-objects-v2|head-object|list-buckets)|sts get-caller-identity|eks (list-clusters|describe-cluster))( (--(repository-name|registry-id|image-ids|queue-name-prefix|attribute-names|function-name|resource|namespace|metric-name|dimensions|start-time|end-time|period|statistics|table-name|cluster-identifier|parameter-group-name|stack-name|bucket|prefix|key|max-items|max-results|max-keys|output|no-paginate|region)( [A-Za-z0-9][A-Za-z0-9@._=,+-]*([:/][A-Za-z0-9@._=,+-]+)*)*|--queue-url https://[A-Za-z0-9][A-Za-z0-9@._=,+-]*([:/][A-Za-z0-9@._=,+-]+)*|--query '[^'|;&$<>\\\\`\"(){}\\n\\r]*'))*",
@@ -692,11 +691,17 @@
           "git -C * branch --show-current",
           "git clone https://github.com/* /tmp/BLUE-*",
           "kubectl config get-contexts -o name",
-          "kubectl version --client",
+          "kubectl version",
+          "kubectl version *",
+          "kubectl --context * version",
+          "kubectl --context * version *",
           "kubectl --context * get *",
           "kubectl --context * describe *",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl config get-contexts -o name",
-          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl version --client",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl version",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl version *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * version",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * version *",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * get *",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * describe *",
           "aws --version",
@@ -882,7 +887,17 @@
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * * get *",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * * describe *"
         ],
-        "effect": "deny"
+        "effect": "deny",
+        "exclude": [
+          "kubectl --context * -n * get *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -n * get *",
+          "kubectl --context * --namespace * get *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --namespace * get *",
+          "kubectl --context * -n * describe *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -n * describe *",
+          "kubectl --context * --namespace * describe *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --namespace * describe *"
+        ]
       },
       {
         "capability": "shell",
@@ -927,7 +942,6 @@
           "kubectl --context * --k*",
           "kubectl --context * --l*",
           "kubectl --context * --m*",
-          "kubectl --context * --n*",
           "kubectl --context * --o*",
           "kubectl --context * --p*",
           "kubectl --context * --q*",
@@ -967,7 +981,6 @@
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --k*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --l*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --m*",
-          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --n*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --o*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --p*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --q*",
@@ -995,6 +1008,18 @@
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -AL*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -Aw*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -AA*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "kubectl --context * --n*",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --n*"
+        ],
+        "exclude": [
+          "kubectl --context * --namespace *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --namespace *"
         ],
         "effect": "deny"
       },
@@ -1159,11 +1184,17 @@
           "git -C * branch --show-current",
           "git clone https://github.com/* /tmp/BLUE-*",
           "kubectl config get-contexts -o name",
-          "kubectl version --client",
+          "kubectl version",
+          "kubectl version *",
+          "kubectl --context * version",
+          "kubectl --context * version *",
           "kubectl --context * get *",
           "kubectl --context * describe *",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl config get-contexts -o name",
-          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl version --client",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl version",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl version *",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * version",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * version *",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * get *",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * describe *",
           "aws --version",

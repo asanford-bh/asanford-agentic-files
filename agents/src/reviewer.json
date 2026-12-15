@@ -15,7 +15,8 @@
     {
       "$splice": "resources"
     },
-    "file://~/projects/asanford-agentic-files/agents/prompts/reviewer.md"
+    "file://~/projects/asanford-agentic-files/agents/prompts/reviewer.md",
+    "file://~/projects/asanford-agentic-files/agents/prompts/review-shell-forms.md"
   ],
   "tools": [
     "read",
@@ -115,6 +116,15 @@
         {
           "$splice": "shell-manifest-lint"
         },
+        {
+          "$splice": "shell-file-read"
+        },
+        {
+          "$splice": "shell-gh-read"
+        },
+        {
+          "$splice": "shell-pipe-read"
+        },
         "(/opt/homebrew/bin/)?coderabbit review --agent( (--committed|--uncommitted|--include-untracked|--light|--base [A-Za-z0-9._/-]+|--base-commit [0-9a-fA-F]{7,40}|--dir [A-Za-z0-9._/~-]+))*",
         "(/opt/homebrew/bin/)?coderabbit auth status( --agent)?",
         "(/opt/homebrew/bin/)?coderabbit --version",
@@ -146,6 +156,12 @@
           {
             "$splice": "shell-manifest-lint-pipe-match"
           },
+          {
+            "$splice": "shell-file-read-match"
+          },
+          {
+            "$splice": "shell-gh-read-match"
+          },
           "coderabbit review --agent *",
           "/opt/homebrew/bin/coderabbit review --agent *",
           "coderabbit review --agent",
@@ -164,9 +180,12 @@
       {
         "capability": "shell",
         "match": [
-          "*--config*",
-          "* -c*",
-          "*--api-key*"
+          "coderabbit *--config*",
+          "coderabbit * -c*",
+          "coderabbit *--api-key*",
+          "/opt/homebrew/bin/coderabbit *--config*",
+          "/opt/homebrew/bin/coderabbit * -c*",
+          "/opt/homebrew/bin/coderabbit *--api-key*"
         ],
         "effect": "deny"
       },
@@ -175,6 +194,15 @@
       },
       {
         "$splice": "shell-metachar-deny-rules"
+      },
+      {
+        "$splice": "shell-secret-path-deny-rules"
+      },
+      {
+        "$splice": "shell-file-read-deny-rules"
+      },
+      {
+        "$splice": "shell-gh-read-deny-rules"
       },
       {
         "$splice": "shell-kubectl-read-deny-rules"
@@ -205,6 +233,12 @@
           },
           {
             "$splice": "shell-manifest-lint-pipe-match"
+          },
+          {
+            "$splice": "shell-file-read-match"
+          },
+          {
+            "$splice": "shell-gh-read-match"
           },
           "coderabbit review --agent *",
           "/opt/homebrew/bin/coderabbit review --agent *",

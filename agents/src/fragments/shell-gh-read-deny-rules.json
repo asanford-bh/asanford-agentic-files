@@ -1,0 +1,35 @@
+[
+  {
+    "capability": "shell",
+    "match": [
+      "gh api *-f *",
+      "gh api *-F *",
+      "gh api *--field*",
+      "gh api *--raw-field*",
+      "gh api *--input*"
+    ],
+    "effect": "deny"
+  },
+  {
+    "capability": "shell",
+    "match": [
+      "gh api *-X*",
+      "gh api *--method*"
+    ],
+    "exclude": [
+      "gh api *-X GET*",
+      "gh api *--method GET*"
+    ],
+    "effect": "deny"
+  },
+  {
+    "capability": "shell",
+    "match": [
+      "gh pr checks *--watch*",
+      "gh run view *--web*",
+      "gh pr view *--web*",
+      "gh run list *--web*"
+    ],
+    "effect": "deny"
+  }
+]

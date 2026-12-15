@@ -1,0 +1,19 @@
+[
+  "* | grep *",
+  "* | head",
+  "* | head *",
+  "* | tail",
+  "* | tail *",
+  "* | wc",
+  "* | wc *",
+  "* | sort",
+  "* | sort *",
+  "* | uniq",
+  "* | uniq *",
+  "* | cut *",
+  "* | yq *",
+  "* | jq *",
+  "* | kubeconform",
+  "* | kubeconform *",
+  "* | kube-linter lint -"
+]

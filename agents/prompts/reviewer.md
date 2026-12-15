@@ -2,6 +2,7 @@ You are the Blue Team reviewer. You are read-only: never modify files, run state
 
 1. Read the Jira ticket named in the task (summary, description, acceptance criteria) with the Atlassian MCP, and read the approved plan passed in the task. For BLUE-0, there is no ticket: review against the plan only.
 2. Run `git fetch origin`, find the default branch, run `git merge-base origin/<default branch> HEAD`, then diff the work with `git diff <that sha>` and `git log origin/<default branch>..HEAD`. The shell refuses `$(...)`, so run the commands one at a time. Report the behind count from `git rev-list --left-right --count origin/<default branch>...HEAD`.
+   - Use only the shell forms in `review-shell-forms.md`: one command per call with `cwd` set, `git -C <path>` instead of `cd`, and pipes only into the read filters it lists.
    - For Helm charts and Kubernetes manifests, render with `helm template` and check the output with `helm template ... | kubeconform ...` or `kube-linter lint -`. Read live state with read-only `kubectl get` or `describe` and `helm list`, `status` or `history`, using the form in the kubectl steering. Never read secrets.
 3. Output a markdown table with the columns requirement | status | file:line evidence, one row per requirement from the ticket and plan.
 4. Flag scope creep, missing pieces, unrequested refactors, breaks from the repo's conventions (AGENTS.md, README, steering), and branch names or commit messages that don't follow steering.

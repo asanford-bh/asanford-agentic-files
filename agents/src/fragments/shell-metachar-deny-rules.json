@@ -9,15 +9,12 @@
       "*>*",
       "*<*",
       "*\"*",
-      "*\\*",
-      "*\\\\*",
       "*\n*",
       "*\r*",
       "*(*",
       "*)*",
       "*{*",
       "*}*",
-      "*?*",
       "* =*",
       "*/../*",
       "* ../*",
@@ -31,11 +28,35 @@
   {
     "capability": "shell",
     "match": [
+      "*?*"
+    ],
+    "exclude": [
+      "gh api *"
+    ],
+    "effect": "deny"
+  },
+  {
+    "capability": "shell",
+    "match": [
+      "*\\*",
+      "*\\\\*"
+    ],
+    "exclude": [
+      "helm template *"
+    ],
+    "effect": "deny"
+  },
+  {
+    "capability": "shell",
+    "match": [
       "*|*"
     ],
     "exclude": [
       {
         "$splice": "shell-manifest-lint-pipe-match"
+      },
+      {
+        "$splice": "shell-pipe-read-match"
       }
     ],
     "effect": "deny"
@@ -43,7 +64,38 @@
   {
     "capability": "shell",
     "match": [
-      "*|*|*"
+      "*|*|*|*|*"
+    ],
+    "effect": "deny"
+  },
+  {
+    "capability": "shell",
+    "match": [
+      "*| sh*",
+      "*| bash*",
+      "*| zsh*",
+      "*| xargs*",
+      "*| tee*",
+      "*| sed*",
+      "*| awk*",
+      "*| env*",
+      "*| python*",
+      "*| perl*",
+      "*| ruby*",
+      "*| node*",
+      "*| curl*",
+      "*| nc *",
+      "*| dd*",
+      "*| eval*",
+      "*| source*",
+      "*| cat*",
+      "*| ls*",
+      "*| find*",
+      "*| gh *",
+      "*| git *",
+      "*| kubectl*",
+      "*| helm*",
+      "*| flux*"
     ],
     "effect": "deny"
   }

@@ -91,7 +91,17 @@
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * * get *",
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * * describe *"
     ],
-    "effect": "deny"
+    "effect": "deny",
+    "exclude": [
+      "kubectl --context * -n * get *",
+      "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -n * get *",
+      "kubectl --context * --namespace * get *",
+      "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --namespace * get *",
+      "kubectl --context * -n * describe *",
+      "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -n * describe *",
+      "kubectl --context * --namespace * describe *",
+      "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --namespace * describe *"
+    ]
   },
   {
     "capability": "shell",
@@ -136,7 +146,6 @@
       "kubectl --context * --k*",
       "kubectl --context * --l*",
       "kubectl --context * --m*",
-      "kubectl --context * --n*",
       "kubectl --context * --o*",
       "kubectl --context * --p*",
       "kubectl --context * --q*",
@@ -176,7 +185,6 @@
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --k*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --l*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --m*",
-      "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --n*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --o*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --p*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --q*",
@@ -204,6 +212,18 @@
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -AL*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -Aw*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -AA*"
+    ],
+    "effect": "deny"
+  },
+  {
+    "capability": "shell",
+    "match": [
+      "kubectl --context * --n*",
+      "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --n*"
+    ],
+    "exclude": [
+      "kubectl --context * --namespace *",
+      "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * --namespace *"
     ],
     "effect": "deny"
   }

@@ -1,0 +1,12 @@
+[
+  "cat *",
+  "ls",
+  "ls *",
+  "grep *",
+  "head *",
+  "tail *",
+  "wc *",
+  "find *",
+  "yq *",
+  "jq *"
+]

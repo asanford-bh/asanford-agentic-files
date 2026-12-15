@@ -121,7 +121,7 @@ Applies to a chart repo (it has a `Chart.yaml`) with a full PR that reached `CI_
 
 ## Security Gate
 
-Before stage 5, run `git fetch origin` in the repo, then list the changed files with `git diff --name-only $(git merge-base origin/<default branch> HEAD)`. Run `security` only if at least one file matches:
+Before stage 5, run `git fetch origin` in the repo, then list the changed files with `git diff --name-only $(git merge-base origin/<default branch> HEAD)`. Unless the [Small-Change Path](#small-change-path) applies, run `security` only if at least one file matches:
 
 | Area | Matches |
 | -- | -- |
@@ -136,6 +136,14 @@ Before stage 5, run `git fetch origin` in the repo, then list the changed files 
 - When no file matches (docs, Markdown, agent config, steering), skip `security`, say "security skipped: no application or infrastructure files changed" in the report to the user, and continue as if it passed.
 - File names without a leading dot (`Dockerfile*`, `Gemfile`, `Jenkinsfile*`) match the last path segment at any depth.
 - Security runs at stage 5, in parallel with `reviewer`, after the tests are committed, so both see the whole branch.
+
+### Small-Change Path
+
+Before the gate, check the whole branch diff (`git diff $(git merge-base origin/<default branch> HEAD)`). The change takes this path only when every changed file is YAML values or config and every changed line is a value: a version pin, a `HelmRelease` chart version, an image tag, or another plain scalar. It must not touch a template, source code, a script, RBAC (roles, bindings, service accounts), a secret name or reference, IAM (roles, policies, role ARN annotations), or the network (ingress, services, network policies, ports, hosts, CIDRs).
+
+- On this path, skip `security` and run `reviewer` with `model: auto` in its `spawn_run` call. Every other stage runs as usual.
+- Anything else, and any doubt, follows the Security Gate above.
+- In the `publisher` prompt, name the path: `security skipped by the small-change path (version pins or values-only config)` and `reviewer` run with `model: auto`.
 
 ## Test Gate
 

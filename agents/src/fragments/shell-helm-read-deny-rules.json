@@ -16,7 +16,6 @@
       "helm registry*",
       "helm dependency*",
       "helm create*",
-      "helm show*",
       "helm test*",
       "helm env*",
       "helm completion*",
@@ -47,7 +46,6 @@
       "KUBECONFIG=/Users/asanford/.kube/config-eks helm registry*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks helm dependency*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks helm create*",
-      "KUBECONFIG=/Users/asanford/.kube/config-eks helm show*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks helm test*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks helm env*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks helm completion*",
@@ -64,6 +62,19 @@
       "KUBECONFIG=/Users/asanford/.kube/config-eks flux export*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks flux logs*",
       "KUBECONFIG=/Users/asanford/.kube/config-eks flux trace*"
+    ],
+    "effect": "deny"
+  },
+  {
+    "capability": "shell",
+    "match": [
+      "helm show*",
+      "KUBECONFIG=/Users/asanford/.kube/config-eks helm show*"
+    ],
+    "exclude": [
+      "helm show values *",
+      "helm show chart *",
+      "helm show readme *"
     ],
     "effect": "deny"
   },
