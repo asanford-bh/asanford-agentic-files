@@ -66,7 +66,7 @@ agents/                   # Kiro agent configs, generated from agents/src/ and c
   implementor.json        # implementer: finds and runs the repo's linters and pre-checks, commits, writes no tests, never publishes
   reviewer.json   # read-only diff review against the original task and plan
   security.json   # read-only security review with scanners, gated on app and infra diffs
-  test.json       # writes and commits tests (git add, git restore, git commit -S -m only), runs tests, coverage, the mutation check, and test asset compile, gated on repo tests; no linters (implementor finds and runs those)
+  test.json       # writes and commits tests (git add, git restore, git commit -S -m only), runs tests, coverage, the mutation check, and test asset compile, gated on repo tests; no linters (implementor finds and runs those); in `mode: cluster` runs read-only kubectl get, describe, logs, and flux get against a nonprod cluster
   publisher.json  # publishes branches and opens PRs; no write tool, limited shell, atlassian and github MCP only (see docs/agent-design.md)
   ci-reviewer.json  # reads GitHub, Jenkins, and Codecov results for the PR
   flaky-triage.json # weekly read-only flaky test triage; its only shell command is the flaky-tests script; drafts one ticket per application

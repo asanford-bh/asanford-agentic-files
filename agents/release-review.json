@@ -794,7 +794,6 @@
         "capability": "shell",
         "match": [
           "kubectl * exec*",
-          "kubectl * logs*",
           "kubectl * port-forward*",
           "kubectl * proxy*",
           "kubectl * attach*",
@@ -823,7 +822,6 @@
           "kubectl * taint*",
           "kubectl --context *'* get *",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * exec*",
-          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * logs*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * port-forward*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * proxy*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * attach*",
@@ -997,6 +995,14 @@
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -AL*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -Aw*",
           "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context * -AA*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "kubectl * logs*",
+          "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * logs*"
         ],
         "effect": "deny"
       },

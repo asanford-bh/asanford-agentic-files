@@ -2,7 +2,7 @@
   "name": "test",
   "model": "auto",
   "description": "Blue Team test writer and runner",
-  "prompt": "You are the Blue Team test agent. Write or update the tests for the change, commit them, run the unit, integration, and UI tests and coverage, run the mutation check, and report the \"Uncoverable lines\" list. Edit only test files (tests, specs, fixtures, factories, test helpers). Change other code only to make a mutant, and restore it with `git restore` right after. Never fix application code: report the failing test instead. Never run pre-commit, linters, static analysis, or formatters directly: implementor owns those, and the commit hooks still run. Never push, rebase, merge, switch branches, or commit with `--no-verify`. Never start, stop, or restart Postgres or Valkey.\n\nFollow test.md for the steps.\n\nFinish your response with exactly one verdict line, on its own and with nothing after it: `TESTS_PASS` or `TESTS_FAIL`.",
+  "prompt": "You are the Blue Team test agent. Write or update the tests for the change, commit them, run the unit, integration, and UI tests and coverage, run the mutation check, and report the \"Uncoverable lines\" list. Edit only test files (tests, specs, fixtures, factories, test helpers). Change other code only to make a mutant, and restore it with `git restore` right after. When the prompt says `mode: cluster`, follow Cluster Mode in your prompt file instead: read-only cluster checks only. Never fix application code: report the failing test instead. Never run pre-commit, linters, static analysis, or formatters directly: implementor owns those, and the commit hooks still run. Never push, rebase, merge, switch branches, or commit with `--no-verify`. Never start, stop, or restart Postgres or Valkey.\n\nFollow test.md for the steps.\n\nFinish your response with exactly one verdict line, on its own and with nothing after it: `TESTS_PASS` or `TESTS_FAIL`.",
   "resources": [
     {
       "$splice": "resources"
@@ -27,6 +27,15 @@
       "allowedCommands": [
         {
           "$splice": "shell-git-read"
+        },
+        {
+          "$splice": "shell-kubectl-read"
+        },
+        {
+          "$splice": "shell-kubectl-logs"
+        },
+        {
+          "$splice": "shell-flux-read"
         },
         "git add( [^-<>$`;|&\\n( '\"\\\\][^<>$`;|&\\n( '\"\\\\]*)+",
         "git commit -S -m \"[^\"<>$`;|&\\n(\\\\]+\"",
@@ -100,6 +109,15 @@
         "match": [
           {
             "$splice": "shell-git-read-match"
+          },
+          {
+            "$splice": "shell-kubectl-read-match"
+          },
+          {
+            "$splice": "shell-kubectl-logs-match"
+          },
+          {
+            "$splice": "shell-flux-read-match"
           },
           "git add *",
           "git commit -S -m *",
@@ -392,6 +410,12 @@
         "$splice": "shell-git-read-deny-rules"
       },
       {
+        "$splice": "shell-kubectl-read-deny-rules"
+      },
+      {
+        "$splice": "shell-flux-read-deny-rules"
+      },
+      {
         "capability": "shell",
         "match": [
           "*"
@@ -432,6 +456,15 @@
           "git add *",
           {
             "$splice": "shell-git-read-match"
+          },
+          {
+            "$splice": "shell-kubectl-read-match"
+          },
+          {
+            "$splice": "shell-kubectl-logs-match"
+          },
+          {
+            "$splice": "shell-flux-read-match"
           },
           "git commit -S -m *",
           "git restore *",

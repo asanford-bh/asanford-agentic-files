@@ -501,7 +501,7 @@ check_shell_rules "$TEST_AGENT" '[
 # (g3) The test agent's RAILS_ENV=test prefix is listed in front of exactly four commands (rake,
 # rails, rspec, parallel_rspec) in the V2 list, the V3 allow rule, and the V3 catch-all deny's
 # `exclude` list, and no other RAILS_ENV value or env prefix is listed anywhere, except `CI=true`
-# before `mise exec -- bats`, which g3b checks.
+# before `mise exec -- bats`, which g3b checks, and the fixed KUBECONFIG prefix before kubectl and flux (g7).
 rails_env_missing="$(jq -r '
   ["rake", "rails", "rspec", "parallel_rspec"] as $cmds
   | ([.permissions.rules[] | select(.capability == "shell" and .effect == "allow") | .match[]?]) as $allow
@@ -517,7 +517,9 @@ rails_env_missing="$(jq -r '
 rails_env_extra="$(jq -r '
   [.toolsSettings.shell.allowedCommands[]?, (.permissions.rules[]? | select(.capability == "shell") | .match[]?, .exclude[]?)]
   | .[] | select(test("^[A-Za-z_][A-Za-z0-9_]*="))
-  | select((startswith("RAILS_ENV=test bundle exec ") or startswith("CI=true ")) | not)
+  | select((startswith("RAILS_ENV=test bundle exec ") or startswith("CI=true ")
+      or startswith("KUBECONFIG=/Users/asanford/.kube/config-eks kubectl ")
+      or startswith("KUBECONFIG=/Users/asanford/.kube/config-eks flux ")) | not)
   | "unexpected env-prefixed shell entry: \(.)"
 ' "$TEST_AGENT" 2>&1)"
 rails_env_count="$(jq -r '[.toolsSettings.shell.allowedCommands[] | select(startswith("RAILS_ENV=test "))] | length' "$TEST_AGENT" 2>&1)"
@@ -921,6 +923,59 @@ if [ -z "$v2_mvn_leaks" ]; then
 else
   fail "test agent V2 regex limits mise exec mvn to the java and maven selectors" "$v2_mvn_leaks"
 fi
+
+# (g7) The test agent verifies a chart in a nonprod cluster with read-only commands: kubectl get and
+# describe on listed kinds, kubectl logs of one named pod or job, and flux get. Nothing writes, execs,
+# follows a log, reads a secret, or reconciles. Contexts and names are synthetic.
+check_shell_rules "$TEST_AGENT" '[
+  "kubectl --context ctx-a get helmrelease app-a -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a get helmrelease app-a -n ns-a -o yaml",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context prof-a@role-a/cl-a/ns-a get jobs -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a get pods -n ns-a -l app=r1 -o wide",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a get events -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a describe job app-a-db-migrate -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a describe pod p1 -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a logs job/app-a-db-migrate -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a logs p1 -n ns-a -c c1",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a get helmreleases -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a get hr app-a -n ns-a",
+  "flux --context ctx-a get kustomizations -A"
+]' '[
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a apply -f x.yaml",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a delete job j1 -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a patch helmrelease app-a -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a exec p1 -n ns-a -- sh",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a get secrets -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a get secret s1 -n ns-a -o yaml",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a get pods,secrets -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a get --raw /x",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a rollout restart deploy/d1 -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a scale deploy d1 --replicas=0 -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a annotate helmrelease app-a x=y -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a logs p1 -n ns-a -f",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a logs p1 -n ns-a --follow",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a logs p1 --token=x",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a port-forward p1 8080:80",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a reconcile helmrelease app-a -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a suspend helmrelease app-a -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a resume helmrelease app-a -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a delete helmrelease app-a -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a create source git x",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a get helmreleases --watch",
+  "kubectl get pods"
+]' "test agent runs read-only kubectl get, describe, logs, and flux get, and denies writes, exec, secrets, and reconcile" \
+  '[
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a apply -f x.yaml",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a delete job j1 -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a exec p1 -n ns-a -- sh",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a get secrets -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a reconcile helmrelease app-a -n ns-a",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a suspend helmrelease app-a -n ns-a"
+]' '[]' '[
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a logs p1 -n ns-a; id",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context ctx-a logs p1 -n ns-a --tail=5",
+  "KUBECONFIG=/Users/asanford/.kube/config-eks flux --context ctx-a get helmreleases; id"
+]'
 
 # (h) A read-only triage agent can read only its skill folder. An fs_read allow rule and
 # `read.allowedPaths` only skip the approval prompt, and a path that no rule matches is read once

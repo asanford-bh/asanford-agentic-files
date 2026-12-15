@@ -63,3 +63,21 @@ Use `TESTS_FAIL` when any test fails, a test you added didn't run, the mutation 
 Before the verdict line, write `retries: <n>`, then one short line for each retry you made inside this run (the command or step, why it failed, and that you retried it), or just `retries: 0`.
 
 Finish your response with exactly one verdict line, on its own and with nothing after it: `TESTS_PASS` or `TESTS_FAIL`.
+
+## Cluster Mode
+
+When the prompt says `mode: cluster`, don't write tests, commit, or run the suite. Check a chart in a nonprod cluster with read-only commands only. The prompt gives the env, the kube context, the namespace, the chart name, the pinned version, the Jobs the chart creates, and what else to check.
+
+Run one command per call, always as `KUBECONFIG=/Users/asanford/.kube/config-eks kubectl --context <context> ...` (or `flux --context <context> ...`), with the context from the prompt. If the prompt has none, pick the one `kubectl config get-contexts -o name` lists for the env and namespace, and say which you used. Allowed: `kubectl get` and `describe` on the listed kinds, `kubectl logs` of a named pod or job, and `flux get`. Never apply, delete, patch, suspend, reconcile, exec, or read a secret. If a reconcile is needed, say so and stop: `orchestrator` asks the user.
+
+1. `get helmrelease`: it must be Ready on the pinned version. Quote the Ready condition and the chart version.
+2. `get jobs`: every Job the chart created must be complete. Quote the output.
+3. `get pods`: the app pods must be Ready. Quote the output.
+4. Check anything else the prompt names (for example a Redis marker or a migration) and quote the output.
+5. On a failure, read the failing Job's or pod's `logs`, `describe`, and `get events`, and report them.
+
+Report: env, namespace, pinned version, each check with the exact output quoted, and for a failure the logs and events and whether the chart or the Flux pin looks wrong.
+
+Verdicts for this mode: `CLUSTER_PASS` when every check passes. `CLUSTER_PENDING` when a rollout is still in progress (HelmRelease not yet on the pinned version, or a Job or pod still starting) with no failure. `CLUSTER_FAIL` when a check fails. `CLUSTER_BLOCKED` when a command is refused or the context or access is missing.
+
+Before the verdict line, write `retries: <n>`, then one short line for each retry, or just `retries: 0`. Finish with exactly one verdict line, on its own and with nothing after it.

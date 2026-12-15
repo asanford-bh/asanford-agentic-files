@@ -20,6 +20,7 @@ The pipeline that `orchestrator` runs for planned work. `orchestrator` is the on
 5. `reviewer`, plus `security` when the [Security Gate](#security-gate) passes, as parallel runs, on the whole branch including the tests. Wait for all runs started. Then, when `test`'s "Uncoverable lines" list has entries the user hasn't approved, get the user's approval before stage 6 (see [Uncoverable Lines](#uncoverable-lines)).
 6. `publisher`: rebase the unpublished branch onto `origin/main` when no changed files overlap (otherwise it returns `BLOCKED` naming the overlap or conflict, and stage 3 resolves it and the review stages run again), push the branch, and open a full PR with `gh pr create` from the PR body file `orchestrator` wrote, then do the Jira post-PR steps. When the batch has more than one PR for the same ticket, see [One Jira Comment per Batch](#one-jira-comment-per-batch). Open a draft PR only if the user asked for a draft. For a stacked PR, see [Stacked PRs](#stacked-prs). For a published branch, see [Keep Published Branches Current](#keep-published-branches-current).
 7. `ci-reviewer`. Skip this stage for draft PRs. It also lists the OPEN CodeRabbit review threads, and any OPEN thread makes the verdict `CI_FAIL` (see [CodeRabbit Threads](#coderabbit-threads)).
+8. Cluster test, for chart repos only, after `CI_PASS`: test the chart in a live nonprod cluster, as [Cluster Test](#cluster-test) says. `implementor`, `reviewer`, and `publisher` handle the Flux pin, `test` checks the cluster.
 
 ## Verdicts
 
@@ -45,6 +46,10 @@ The pipeline that `orchestrator` runs for planned work. `orchestrator` is the on
 | `ci-reviewer` | `CI_PASS` | Report done. If no push or branch update follows, remove this PR's `ci-watch` job as [CI Watch](#ci-watch) says |
 | `ci-reviewer` | `CI_PENDING` | Send the user the pending report, then follow [CI Watch](#ci-watch) |
 | `ci-reviewer` | `CI_FAIL` | Remove a `ci-watch` job left on this head ([CI Watch](#ci-watch)). Back to stage 3 (with the CodeRabbit thread list, if it has one), then stages 4 and 5 (each gate applies), then `publisher` pushes to the same PR (and, if the branch is behind `main`, updates it in that same run after the push), then stage 7 |
+| `test` (cluster) | `CLUSTER_PASS` | Report it. Re-pin after the chart PR merges, as [Cluster Test](#cluster-test) says |
+| `test` (cluster) | `CLUSTER_PENDING` | Tell the user what is still rolling out. Run `test` again when the user says to. Not an attempt |
+| `test` (cluster) | `CLUSTER_FAIL` | Back to stage 3 for the chart with the report, then stages 4 and 5, `publisher`, stage 7, and a new pin. When the report blames the Flux pin, redo the pin instead |
+| `test` (cluster) | `CLUSTER_BLOCKED` | Report the refused command or missing access and ask the user how to proceed |
 
 ## Planning Questions
 
@@ -102,6 +107,17 @@ The rules for every agent are in the steering `tests.md` ("Uncoverable Code"). `
 7. `cron_list` shows only this chat's jobs. The job's message starts a turn only in a dashboard chat whose tab is open. In a Slack or Discord chat, or with the tab closed, it arrives as a notification and the pipeline waits for the user.
 
 8. A draft PR skips stage 7, so it has no job. The CodeRabbit loop is unchanged. Branch updates wait for the job as [Keep Published Branches Current](#keep-published-branches-current) says.
+
+## Cluster Test
+
+Applies to a chart repo (it has a `Chart.yaml`) with a full PR that reached `CI_PASS`. Skip it for other repos, for a draft PR, and when the user says to skip it. Jenkins publishes a test chart version for every non-main push and lists it in a PR comment titled "Test chart versions published" by `svc-github-jenkins-prod`. Cluster environments are deployed by Flux from `main` of the Flux repo, which pins the chart in `apps-<env>/<app>/<name>.helmrelease.yaml`. Agents never merge, so the user merges the Flux PR.
+
+1. **Environment.** Default to `dev`. For QAI work use `int`: the ticket, its epic, or the request is about the qa2 or int environments. When you can't tell, ask the user once. Another nonprod env the user names wins. Never `prod` or `prep`.
+2. **Version.** Read the newest "Test chart versions published" comment for this head on the PR, live, and take the version for the chart. If it isn't there, CI isn't finished: follow [CI Watch](#ci-watch).
+3. **Pin.** Run `implementor` on the Flux repo (ask the user for the repo once if you don't know it). Tell it to use a git worktree under `/tmp/<TICKET>/` so the user's own checkout is never touched, on branch `<TICKET>-<env>-<short>` from `origin/main`, and to change only that env's pin to the test version, plus any renamed values the chart needs. Then `reviewer` (and `security` when the [Security Gate](#security-gate) passes), then `publisher` opens the Flux PR. Tell the user the Flux PR is theirs to merge.
+4. **Wait.** When the user says the Flux PR is merged, confirm it live, then run `test` with `mode: cluster`, the env, the kube context (from `kubectl config get-contexts -o name`, as the steering `kubectl.md` describes), the namespace, the chart name and pinned version, the Jobs the chart creates, and anything the plan names to check. This is simpler than a cron job: the user's merge is the trigger, and a poll would check GitHub, not the cluster.
+5. **Verdict.** `CLUSTER_PASS`, `CLUSTER_PENDING`, `CLUSTER_FAIL`, or `CLUSTER_BLOCKED` (see [Verdicts](#verdicts)). `test` only reads. If it says a reconcile is needed, ask the user to run it, then run `test` again.
+6. **Re-pin.** When the user says the chart PR merged, confirm it live, read the real version Jenkins published, and repeat steps 3 and 4 with it (a new branch from `origin/main`). A fail goes back to stage 3 on the chart, as the verdict table says.
 
 ## Security Gate
 
@@ -162,6 +178,7 @@ Branch policy (linear history, rebase, force-push, merge commits) is in the `git
 | Attempts (work back to stage 3 or 4) | 3 attempts. Attempt 3 uses the max model ([Attempts](#attempts)) | Report the open findings and ask the user how to proceed |
 | Branch update (`update_pull_request_branch`) | At most 1 per PR. Not counted as an attempt | Report the behind count to the user and stop |
 | CI watch (`ci-watch` cron job, after `CI_PENDING`) | One job per head SHA, at most 6 per PR in this chat. Checks every 5 minutes with no model turn, one wake per job, 2 hour cap, 30 minutes with no checks. Not counted as an attempt | The job removes itself and its message says why. A head whose job ended gets no new one: report and stop |
+| Cluster test (`test` with `mode: cluster`) | At most 3 runs per pin. `CLUSTER_FAIL` counts as an attempt, `CLUSTER_PENDING` doesn't | Report the last report and ask the user how to proceed |
 | Draft PR | Not a loop | Skips stage 7, so no watch job |
 
 ## Keep Published Branches Current

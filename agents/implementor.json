@@ -96,12 +96,16 @@
   "toolsSettings": {
     "read": {
       "allowedPaths": [
-        "~/**"
+        "~/**",
+        "/tmp/BLUE-*/**",
+        "/private/tmp/BLUE-*/**"
       ]
     },
     "write": {
       "allowedPaths": [
-        "~/**"
+        "~/**",
+        "/tmp/BLUE-*/**",
+        "/private/tmp/BLUE-*/**"
       ]
     }
   },
@@ -110,14 +114,18 @@
       {
         "capability": "fs_read",
         "match": [
-          "~/**"
+          "~/**",
+          "/tmp/BLUE-*/**",
+          "/private/tmp/BLUE-*/**"
         ],
         "effect": "allow"
       },
       {
         "capability": "fs_write",
         "match": [
-          "~/**"
+          "~/**",
+          "/tmp/BLUE-*/**",
+          "/private/tmp/BLUE-*/**"
         ],
         "effect": "allow"
       },

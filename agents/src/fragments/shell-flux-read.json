@@ -1,0 +1,3 @@
+[
+  "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?flux --context [A-Za-z0-9@._:/-]+ get (helmreleases|helmrelease|hr|kustomizations|kustomization|ks|sources helm|sources git)( [A-Za-z0-9_][A-Za-z0-9._-]*)?( (-n [A-Za-z0-9_][A-Za-z0-9._-]*|-A|--all-namespaces))*"
+]

@@ -265,6 +265,9 @@
         "$splice": "shell-kubectl-read-deny-rules"
       },
       {
+        "$splice": "shell-kubectl-logs-deny-rules"
+      },
+      {
         "$splice": "shell-helm-read-deny-rules"
       },
       {

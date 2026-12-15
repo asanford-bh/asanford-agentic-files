@@ -1,0 +1,10 @@
+[
+  {
+    "capability": "shell",
+    "match": [
+      "kubectl * logs*",
+      "KUBECONFIG=/Users/asanford/.kube/config-eks kubectl * logs*"
+    ],
+    "effect": "deny"
+  }
+]
