@@ -7,7 +7,7 @@
 A no-LLM KiroCrew script cron. Every run reads the pull request with `gh` and stays silent (raises Skip)
 until it is approved. It wakes the chat with one message (raises Done) only when:
 
-- the pull request is approved (reviewDecision APPROVED, or a `policy-bot` check that passed)
+- the pull request is approved (reviewDecision APPROVED, an APPROVED review from anyone's latest review, or a `policy-bot` check that passed)
 - the job arguments were bad
 
 A merged or closed pull request ends the job without a message. A new head doesn't end it, and it has
@@ -102,14 +102,16 @@ def check(message, gh, now):
     repo, pr, sha, armed_at = args
     label = "Review watch %s#%d" % (repo, pr)
 
-    rc, out, err = gh(["pr", "view", str(pr), "--repo=" + repo, "--json", "state,headRefOid,reviewDecision"])
+    rc, out, err = gh(["pr", "view", str(pr), "--repo=" + repo, "--json", "state,headRefOid,reviewDecision,latestReviews"])
     if rc != 0:
         raise RuntimeError("gh pr view failed (exit %s): %s" % (rc, err.strip()[:200]))
     view = json.loads(out)
     if view.get("state") in ("MERGED", "CLOSED"):
         # The user handles a merged or closed PR; end without waking the chat.
         raise Done()
-    if view.get("reviewDecision") == "APPROVED" or _gate_passed(gh, repo, pr):
+    # reviewDecision stays empty on a repo with no required-review rule, so also count an approving review.
+    approved = any(r.get("state") == "APPROVED" for r in view.get("latestReviews") or [])
+    if view.get("reviewDecision") == "APPROVED" or approved or _gate_passed(gh, repo, pr):
         raise _done("%s: the pull request is approved." % label)
     raise Skip()
 
