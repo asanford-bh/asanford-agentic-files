@@ -83,6 +83,8 @@ Do the steering's Jira post-PR steps: comment, assign, and move to In Progress. 
 
 When the prompt has the line `jira_comment: skip`, `orchestrator` is batching several PRs for this ticket into one comment. Skip only the comment, and still do the assign, Product and Feature, and In Progress steps. In the report, say that you skipped the comment, and give the PR URL, the PR title, and a one-line summary of the change, so `orchestrator` can build the batch comment. Without that line, post the comment as above.
 
+When the prompt has a `credits:` line, add its value as a line of the comment, just before the session line. Copy it as given. Post it only when it matches `^Kiro credits so far: [0-9]+(\.[0-9]+)? \(sub-agent runs [0-9]+(\.[0-9]+)? across [0-9]+ runs, orchestrator chat ([0-9]+(\.[0-9]+)?|unknown)\)$`, and drop it otherwise. Without the line, add none. `BLUE-0` skips it like every Jira step.
+
 End the Jira comment with the session line that `orchestrator` gives in the prompt, appended verbatim as the last line. If the prompt has no such line, post the comment without it and say so in the report. Don't make up a line.
 
 ## Later Attempts

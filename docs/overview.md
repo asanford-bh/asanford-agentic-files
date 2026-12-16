@@ -8,7 +8,7 @@ A quick overview for demos. Details and reasons are in [agent-design.md](agent-d
 
 | Agent | Job | Can use | Can't use |
 | -- | -- | -- | -- |
-| `orchestrator` | Main KiroCrew agent. Answers questions, does ops work, runs the pipeline, and writes the Jira and Slack results, including the Kiro credit total in the closing Jira comment. | All tools. Every MCP server (Jira, GitHub, Grafana, Jenkins, AWS, Slack, Sumo, ScaleOps, Codecov). It starts the other agents. | Doesn't edit code itself. It sends code work to `implementor`. |
+| `orchestrator` | Main KiroCrew agent. Answers questions, does ops work, runs the pipeline, and writes the Jira and Slack results, including the Kiro credit total (sub-agent runs plus its own chat) in the post-PR and closing Jira comments. | All tools. Every MCP server (Jira, GitHub, Grafana, Jenkins, AWS, Slack, Sumo, ScaleOps, Codecov). It starts the other agents. | Doesn't edit code itself. It sends code work to `implementor`. |
 | `blue` | Plain Kiro CLI agent for working directly with the user. | Everything. Same servers as the orchestrator. | No deny rules. It doesn't start other agents. |
 | `blue-planner` | Plain Kiro CLI planner. Asks questions, then writes a plan. | Read files, web, a read-only shell list, read-only Jira, GitHub, Grafana, Sumo, Jenkins. | Can't write files, run builds or tests, or write to Jira or GitHub. |
 
