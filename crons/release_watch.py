@@ -40,7 +40,7 @@ TIMEZONE = "America/New_York"
 ACT_LINE = "Act on this as Release Watch in pipeline.md says."
 GH_TIMEOUT_SECS = 30
 # Hour (America/New_York) on the release date after which the release counts as shipped.
-WAKE_HOUR = 17
+WAKE_HOUR = 8
 
 # Owner: no leading "-". Repo: no leading "-", and never "." or "..". Matched with fullmatch, because
 # "$" also matches before a trailing newline.
