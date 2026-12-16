@@ -10,7 +10,7 @@
 
 ## What You Hand Off
 
-For planned work, follow `pipeline.md`. Run each handoff with `spawn_run`, using `agent: <agent>` and `cwd: <repo path>`.
+For planned work, follow `pipeline.md`. Run each handoff with `spawn_run`, using `agent: <agent>` and `cwd: <repo path>`. Choose the repo path before `implementor` starts, as "Work Location" in `pipeline.md` says.
 
 | Work | Agent |
 | -- | -- |

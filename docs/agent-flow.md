@@ -29,7 +29,7 @@ flowchart LR
 | Agent | Job | Writes? |
 | -- | -- | -- |
 | `planner` | Optional read-only research for the plan | No |
-| `implementor` | Implement, run pre-commit, commit, fix or dismiss CodeRabbit threads | Yes, never pushes or replies |
+| `implementor` | Implement in the user's checkout (or a `/tmp/<TICKET>/` worktree when the checkout is busy or dirty), run pre-commit, commit, fix or dismiss CodeRabbit threads | Yes, never pushes or replies |
 | `reviewer` | Check the diff against the request | No |
 | `security` | Security review with scanners | No |
 | `test` | Write and commit tests, run tests and coverage, mutation check, propose uncoverable lines | Test files and test commits only, never pushes |

@@ -11,11 +11,24 @@ The pipeline that `orchestrator` runs for planned work. `orchestrator` is the on
 - `spawn_run` returns before the stage finishes. Wait for each run's completion event and read its final verdict line before you start the next stage.
 - Start implementation only after the user explicitly approves the plan.
 
+## Work Location
+
+`orchestrator` decides where `implementor` works before it starts, for every repo the pipeline changes. The default is the user's own checkout of the repo, so the IDE and terminal show the branch the agent works on.
+
+1. Find the checkout (ask the user once if you don't know it). Run `git -C <checkout> status --porcelain` and `git -C <checkout> branch --show-current`.
+2. Checkout mode: use it when the tree is clean, no other active run or open ticket in this chat uses that checkout, and the checkout is on this ticket's branch or on `main`. `implementor` runs `git fetch origin`, then `git switch -c <TICKET>-short-description origin/main`, or `git switch <branch>` when the branch exists locally. A clean checkout already on this ticket's branch needs no switch.
+3. Worktree mode: use `git worktree add /tmp/<TICKET>/<repo> -b <branch> origin/main` (without `-b` for an existing branch) when another active run or open ticket in this chat uses the checkout, the checkout has uncommitted changes, or it is on a branch other than this ticket's branch or `main`.
+4. Never stash, reset, discard, or overwrite the user's changes, and never switch a dirty checkout.
+5. Before `implementor` starts, tell the user which mode you chose and why. The chosen path is the repo path in every stage prompt (`cwd` when it is under the allowed roots, otherwise named in the task).
+6. Cleanup: at the ticket's final stop (see [CI Watch](#ci-watch) step 6 and [Review Watch](#review-watch)), run `git worktree remove <path>` on a worktree you created, only when it is clean (otherwise report it). Never delete branches. Checkout mode needs no cleanup: leave the checkout on the branch.
+
+[Cluster Test](#cluster-test) is the exception: it always uses a worktree.
+
 ## Stages
 
 1. `orchestrator`: plan with the user in this chat. Read what you need with your own read-only tools, ask the user questions here (see [Planning Questions](#planning-questions)), and write the implementation plan. Make no changes until the user approves the plan.
 2. `planner` (optional): for a large read-only investigation, such as mapping how something works across several repos, run it with `spawn_run` and a research question. It returns findings, not questions or a plan. Run several in parallel for independent questions, and use the findings in your plan. Skip it when you can read the files yourself in a few calls. Then get the user's explicit approval of the plan.
-3. `implementor`: implement the approved plan on the ticket branch. Before it commits, it finds the repo's local checks itself (pre-commit, linters, formatters, static analysis), runs the ones the repo's CI runs, and fixes failures. Later attempts run them again. It doesn't write tests or run the test suite. It never pushes or opens a PR.
+3. `implementor`: implement the approved plan on the ticket branch, in the location chosen under [Work Location](#work-location). Before it commits, it finds the repo's local checks itself (pre-commit, linters, formatters, static analysis), runs the ones the repo's CI runs, and fixes failures. Later attempts run them again. It doesn't write tests or run the test suite. It never pushes or opens a PR.
 4. `test`: unless the [Test Gate](#test-gate) skips it, writes or updates the tests for the change, commits them, runs unit, integration, and UI tests and coverage, runs the mutation check from the tests steering on the tests it added or changed, and proposes the "Uncoverable lines" list. It also compiles test assets when the repo's CI does so before the tests. It edits only test files, and doesn't run pre-commit, linters, static analysis, or formatters directly: `implementor` owns those.
 5. `reviewer`, plus `security` when the [Security Gate](#security-gate) passes, as parallel runs, on the whole branch including the tests. Wait for all runs started. Then, when `test`'s "Uncoverable lines" list has entries the user hasn't approved, get the user's approval before stage 6 (see [Uncoverable Lines](#uncoverable-lines)).
 6. `publisher`: rebase the unpublished branch onto `origin/main` when no changed files overlap (otherwise it returns `BLOCKED` naming the overlap or conflict, and stage 3 resolves it and the review stages run again), push the branch, and open a full PR with `gh pr create` from the PR body file `orchestrator` wrote, then do the Jira post-PR steps. When the batch has more than one PR for the same ticket, see [One Jira Comment per Batch](#one-jira-comment-per-batch). Open a draft PR only if the user asked for a draft. For a stacked PR, see [Stacked PRs](#stacked-prs). For a published branch, see [Keep Published Branches Current](#keep-published-branches-current).
@@ -104,7 +117,7 @@ The rules for every agent are in the steering `tests.md` ("Uncoverable Code"). `
 
 5. On the wake: if an attempt, review, test run, publisher run, or `ci-reviewer` run is in progress, only report the message to the user and start nothing else. Otherwise run `ci-reviewer` with the PR's `head.sha` read from GitHub and the latest approved `Uncoverable lines` list (or `none`), as it is, and act on its verdict. Don't re-map the list: the reviewer matches each approved entry by file and code text. A wake is not an attempt and doesn't count toward the attempt limit in [Loop Limits](#loop-limits).
 
-6. Before a final stop, call `cron_list` and `cron_remove` this PR's job. A final stop is `CI_PASS` with no further push or branch update, the attempt limit, a `BLOCKED` for the user, or the user says stop.
+6. Before a final stop, call `cron_list` and `cron_remove` this PR's job. A final stop is `CI_PASS` with no further push or branch update, the attempt limit, a `BLOCKED` for the user, or the user says stop. Then remove a worktree you created for the ticket (see [Work Location](#work-location)).
 
 7. `cron_list` shows only this chat's jobs. The job's message starts a turn only in a dashboard chat whose tab is open. In a Slack or Discord chat, or with the tab closed, it arrives as a notification and the pipeline waits for the user.
 
@@ -116,7 +129,7 @@ After stage 7 ends with `CI_PASS` for a full PR and no push follows:
 
 1. Arm `~/.kiro/crew/crons/review_watch.py:run` like [CI Watch](#ci-watch), step 3: name `review-watch <owner>/<repo>#<pr>`, message `{"repo":"<owner>/<repo>","pr":<n>,"sha":"<head sha>","armed_at":<date +%s>}`, `cron_expr: "0 8-17 * * 1-5"`, `timezone: America/New_York`, `strict_schedule: true`, `timeout: 90`, `timeout_secs: 120`, `auto_pause_after_failures: 0`, `alert_after_failures: 3`. One job per PR, kept across pushes. Remove it at the final stop.
 2. QA handoff: when Atlassian tools are available, post one Jira comment with the test chart or build to verify and what to check. Tell the user the same. Never change the ticket status. `BLUE-0` skips the comment.
-3. Stop. The job wakes this chat only when the PR is approved, and ends quietly if it is merged or closed. On the wake, tell the user it's approved. The user merges.
+3. Stop. Remove a worktree you created for the ticket (see [Work Location](#work-location)). The job wakes this chat only when the PR is approved, and ends quietly if it is merged or closed. On the wake, tell the user it's approved. The user merges.
 
 ## Promotion
 
@@ -135,7 +148,7 @@ Applies to a chart repo (it has a `Chart.yaml`) with a full PR that reached `CI_
 
 1. **Environment.** Default to `dev`. For QAI work use `int`: the ticket, its epic, or the request is about the qa2 or int environments. When you can't tell, ask the user once. Another nonprod env the user names wins. Never `prod` or `prep`.
 2. **Version.** Read the newest "Test chart versions published" comment for this head on the PR, live, and take the version for the chart. If it isn't there, CI isn't finished: follow [CI Watch](#ci-watch).
-3. **Pin.** Run `implementor` on the Flux repo (ask the user for the repo once if you don't know it). Tell it to use a git worktree under `/tmp/<TICKET>/` so the user's own checkout is never touched, on branch `<TICKET>-<env>-<short>` from `origin/main`, and to change only that env's pin to the test version, plus any renamed values the chart needs. Then `reviewer` (and `security` when the [Security Gate](#security-gate) passes), then `publisher` opens the Flux PR. Tell the user the Flux PR is theirs to merge.
+3. **Pin.** Run `implementor` on the Flux repo (ask the user for the repo once if you don't know it). This is the exception to [Work Location](#work-location): tell it to use a git worktree under `/tmp/<TICKET>/` so the user's own checkout is never touched, on branch `<TICKET>-<env>-<short>` from `origin/main`, and to change only that env's pin to the test version, plus any renamed values the chart needs. Then `reviewer` (and `security` when the [Security Gate](#security-gate) passes), then `publisher` opens the Flux PR. Tell the user the Flux PR is theirs to merge.
 4. **Wait.** When the user says the Flux PR is merged, confirm it live, then run `test` with `mode: cluster`, the env, the kube context (from `kubectl config get-contexts -o name`, as the steering `kubectl.md` describes), the namespace, the chart name and pinned version, the Jobs the chart creates, and anything the plan names to check. This is simpler than a cron job: the user's merge is the trigger, and a poll would check GitHub, not the cluster.
 5. **Verdict.** `CLUSTER_PASS`, `CLUSTER_PENDING`, `CLUSTER_FAIL`, or `CLUSTER_BLOCKED` (see [Verdicts](#verdicts)). `test` only reads. If it says a reconcile is needed, ask the user to run it, then run `test` again.
 6. **Re-pin.** When the user says the chart PR merged, confirm it live, read the real version Jenkins published, and repeat steps 3 and 4 with it (a new branch from `origin/main`). A fail goes back to stage 3 on the chart, as the verdict table says.
@@ -253,7 +266,7 @@ The PRs are squash-merged. When the base PR merges and its branch is deleted on 
 - the full plan, or for `planner` the research question, the repos to read, and any answers that matter to it
 - the line `attempt: <n>` for a rerun, with the reason it was rerun
 - the ticket key, the one ticket of the run (it is also the ticket of that run's credit row, see "Kiro Credits per Ticket" in orchestrator.md; a run with no ticket or several adds no row)
-- the repo's absolute path
+- the repo's absolute path: the location chosen under [Work Location](#work-location)
 - the branch name
 - the latest findings (for `implementor`, the CodeRabbit thread list from `ci-reviewer`, and any rejected "Uncoverable lines" entry that needs a code change; for `test`, on a later attempt, its own previous "Uncoverable lines" list, or `none`, with the user's approved or rejected decision on each entry)
 - for `publisher`, the PR body file path. Name the file after the repo and the branch, with each `/` in the branch replaced by `-` (`/tmp/pr-<repo>-<branch>.md`), so two branches of one repo, such as two `BLUE-0` branches, never share a file. Delete any existing file or symlink at that path first (`rm`, never write through it), then write the file from the repo's PR template (`pull_request_template.md` or `.github/PULL_REQUEST_TEMPLATE`, if any), the stage verdicts, the coverage numbers, each approved "Uncoverable lines" entry with its code text and reason and the words "approved by the user", and the mutation check result per the steering `tests.md`, and the ticket key, with PR facts only (see the steering `public-repo.md`). The publisher has no write tool and uses `gh pr create` or `gh pr edit` with that path. The publisher reports `BLOCKED` without a path, so always give one.

@@ -10,6 +10,7 @@
 
 - Run `git fetch origin` before any work in a repo.
 - Create every new branch from `origin/main`: `git switch -c <TICKET>-short-description origin/main`. Don't branch from a local `main` (it can be stale) or from another feature branch.
+- Create the branch in the location `orchestrator` chose (the user's checkout or a worktree, see "Work Location" in `pipeline.md`). The base stays `origin/main`.
 - Use another base only when the user names one, or the repo has no `main`.
 
 ## Stay Up to Date

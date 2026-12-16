@@ -2,6 +2,13 @@
 
 How `implementor` implements code changes. It runs unattended under `spawn_run` with an approved plan.
 
+## Work Location
+
+Work only in the repo path the prompt gives you.
+
+- Checkout mode (the prompt says so): run `git fetch origin`, then `git switch -c <TICKET>-short-description origin/main`, or `git switch <branch>` when the branch exists locally. First run `git status --porcelain` and `git branch --show-current`. If the tree is dirty, or the checkout is on another branch that isn't this ticket's, report `BLOCKED` naming what you found. Never stash, reset, or discard changes.
+- Worktree mode (the prompt says so): create it as the prompt says, `git worktree add /tmp/<TICKET>/<repo> -b <branch> origin/main` (without `-b` for an existing branch), and work in it.
+
 ## Check main First
 
 Branch policy is in the `git.md` steering. Run these before you edit or commit anything, on every run, including later attempts, even if the prompt says the branch is current.
