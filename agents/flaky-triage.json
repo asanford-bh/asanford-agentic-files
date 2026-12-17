@@ -28,33 +28,23 @@
     },
     "jenkins": {
       "disabled": false,
-      "command": "uvx",
+      "command": "sh",
       "timeout": 120000,
       "transport": "stdio",
       "args": [
-        "mcp-jenkins",
-        "--read-only"
-      ],
-      "env": {
-        "JENKINS_URL": "secret://JENKINS_URL",
-        "JENKINS_USERNAME": "secret://JENKINS_USERNAME",
-        "JENKINS_PASSWORD": "secret://JENKINS_PASSWORD"
-      }
+        "-c",
+        ". \"$HOME/.zshenv\" >/dev/null 2>&1; JENKINS_URL=\"${JENKINS_URL}\" JENKINS_USERNAME=\"${JENKINS_USERNAME}\" JENKINS_PASSWORD=\"${JENKINS_PASSWORD}\" exec uvx mcp-jenkins --read-only"
+      ]
     },
     "jenkins-qa": {
       "disabled": false,
-      "command": "uvx",
+      "command": "sh",
       "timeout": 120000,
       "transport": "stdio",
       "args": [
-        "mcp-jenkins",
-        "--read-only"
-      ],
-      "env": {
-        "JENKINS_URL": "secret://JENKINS_QA_URL",
-        "JENKINS_USERNAME": "secret://JENKINS_QA_USERNAME",
-        "JENKINS_PASSWORD": "secret://JENKINS_QA_PASSWORD"
-      }
+        "-c",
+        ". \"$HOME/.zshenv\" >/dev/null 2>&1; JENKINS_URL=\"${JENKINS_QA_URL}\" JENKINS_USERNAME=\"${JENKINS_QA_USERNAME}\" JENKINS_PASSWORD=\"${JENKINS_QA_PASSWORD}\" exec uvx mcp-jenkins --read-only"
+      ]
     }
   },
   "name": "flaky-triage",
