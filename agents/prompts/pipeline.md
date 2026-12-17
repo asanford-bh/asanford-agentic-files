@@ -276,6 +276,25 @@ The PRs are squash-merged. When the base PR merges and its branch is deleted on 
 - for `ci-reviewer`, the PR head SHA (the PR's `head.sha` read from GitHub)
 - the PR number, if one exists (`publisher` also needs whether the PR is a draft, and for each of `reviewer`, `security`, and `test` either its verdict line (`APPROVED`, `SECURITY_PASS`, `TESTS_PASS`) or why it didn't run. For `security` and `test`, that is the skip text from the [Security Gate](#security-gate) or the [Test Gate](#test-gate), copied exactly. `reviewer` and `security` can also be skipped by the user or by the small-change path in `orchestrator.md`: say which. Only the Test Gate can skip `test`. A stage with neither a verdict line nor a skip gets `BLOCKED` from the publisher)
 
+Publisher brief template. Copy it and fill the angle brackets. Never paraphrase the gate lines: the publisher compares them exactly and returns `BLOCKED` on any difference.
+
+```text
+ticket: <KEY>
+repo: <absolute path>
+branch: <branch>
+pr_body_file: /tmp/pr-<repo>-<branch>.md
+reviewer: <APPROVED | skipped by the user | skipped by the small-change path (version pins or values-only config)>
+security: <SECURITY_PASS | security skipped: no application or infrastructure files changed | skipped by the small-change path (version pins or values-only config)>
+test: tests skipped: no unit, integration, or UI tests in this repo
+Mutation check: not applicable (no tests changed).
+Uncoverable lines: none
+KiroCrew: chat <session_key>; runs <agent>=<run id>
+```
+
+Use the `test:` line above only when the Test Gate skips `test`. Otherwise give `test`'s `TESTS_PASS` line, its mutation check table, and its approved "Uncoverable lines" entries.
+
+Orchestrator direct PR: for a one-file version pin or values-only change on the small-change path, with no tests and no uncoverable lines, the orchestrator may push and open the PR itself instead of starting `publisher`. Run `git push origin <branch>` and `gh pr create --body-file <file>` as two separate plain commands. Never chain them with `&&` or `;`, never wrap them in `$()`, and never use brace refspecs: the host blocks those. Still follow the public-repo check, never force-push, never merge, and do the Jira post-PR steps. If a publisher run returns `BLOCKED` only over gate text, fix the brief from the template and rerun once, or take the direct path when it applies.
+
 For an attempt that handled CodeRabbit threads, `publisher` also needs the thread table (comment ID, `ADDRESSED` or `DISMISSED`, reason, and the user's approval of each dismissal), the fix commit SHAs, and the PR number. It replies only to the comment IDs in that table.
 
 Give `reviewer` the original request, the plan, and `test`'s mutation check table. Give `reviewer` the latest full proposed "Uncoverable lines" list (or `none`) from `test`'s newest report. It covers the whole branch diff, so the newest one replaces any earlier list. Give `ci-reviewer` and `publisher` only the entries of that list the user approved (or `none`), each with its `file:line`, code text, and reason, and say they were approved by the user.
