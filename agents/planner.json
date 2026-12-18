@@ -1,0 +1,256 @@
+{
+  "mcpServers": {
+    "atlassian": {
+      "disabled": false,
+      "command": "npx",
+      "timeout": 120000,
+      "args": [
+        "-y",
+        "mcp-remote@0.18.3",
+        "https://mcp.atlassian.com/v2/mcp",
+        "--transport",
+        "http-only",
+        "--static-oauth-client-metadata",
+        "{\"scope\":\"read:me read:account offline_access email read:jira:agent-interface write:jira:agent-interface search:jira:agent-interface delete:jira:agent-interface manage:jira:agent-interface read:confluence:agent-interface write:confluence:agent-interface search:confluence:agent-interface read:jsm:agent-interface write:jsm:agent-interface read:goals:agent-interface write:goals:agent-interface read:projects:agent-interface write:projects:agent-interface read:loom:agent-interface write:loom:agent-interface read:teams:agent-interface write:teams:agent-interface read:artifacts:agent-interface write:artifacts:agent-interface read:capacity-planning:agent-interface write:capacity-planning:agent-interface read:assets:agent-interface write:assets:agent-interface\"}"
+      ]
+    },
+    "aws-knowledge": {
+      "disabled": false,
+      "url": "https://knowledge-mcp.global.api.aws"
+    },
+    "github": {
+      "disabled": false,
+      "command": "sh",
+      "timeout": 120000,
+      "args": [
+        "-c",
+        "exec npx -y mcp-remote https://api.githubcopilot.com/mcp/ --transport http-only --header \"Authorization: Bearer $GH_MCP_TOKEN\" --header \"X-MCP-Toolsets: default,actions,code_security,dependabot,secret_protection\" --header \"X-MCP-Features: mcp_apps_disable_form_deferral\""
+      ],
+      "env": {
+        "GH_MCP_TOKEN": "secret://KIRO_GH_TOKEN"
+      }
+    },
+    "grafana": {
+      "disabled": false,
+      "command": "uvx",
+      "args": [
+        "mcp-grafana",
+        "--disable-write"
+      ],
+      "env": {
+        "GRAFANA_URL": "secret://GRAFANA_URL",
+        "GRAFANA_SERVICE_ACCOUNT_TOKEN": "secret://GRAFANA_SERVICE_ACCOUNT_TOKEN"
+      }
+    },
+    "jenkins": {
+      "disabled": false,
+      "command": "sh",
+      "timeout": 120000,
+      "transport": "stdio",
+      "args": [
+        "-c",
+        ". \"$HOME/.zshenv\" >/dev/null 2>&1; JENKINS_URL=\"${JENKINS_URL}\" JENKINS_USERNAME=\"${JENKINS_USERNAME}\" JENKINS_PASSWORD=\"${JENKINS_PASSWORD}\" exec uvx mcp-jenkins --read-only"
+      ]
+    },
+    "jenkins-qa": {
+      "disabled": false,
+      "command": "sh",
+      "timeout": 120000,
+      "transport": "stdio",
+      "args": [
+        "-c",
+        ". \"$HOME/.zshenv\" >/dev/null 2>&1; JENKINS_URL=\"${JENKINS_QA_URL}\" JENKINS_USERNAME=\"${JENKINS_QA_USERNAME}\" JENKINS_PASSWORD=\"${JENKINS_QA_PASSWORD}\" exec uvx mcp-jenkins --read-only"
+      ]
+    },
+    "slack": {
+      "disabled": false,
+      "command": "npx",
+      "timeout": 120000,
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.slack.com/mcp",
+        "3334",
+        "--host",
+        "127.0.0.1",
+        "--static-oauth-client-info",
+        "@/Users/asanford/.kiro/secrets/slack-oauth-client.json",
+        "--static-oauth-client-metadata",
+        "{\"scope\":\"search:read.public search:read.private search:read.mpim search:read.im search:read.files search:read.users files:read emoji:read channels:history groups:history mpim:history im:history channels:read groups:read mpim:read canvases:read users:read users:read.email\"}"
+      ],
+      "disabledTools": [
+        "slack_search_public"
+      ]
+    },
+    "opentofu": {
+      "disabled": false,
+      "url": "https://mcp.opentofu.org/mcp"
+    },
+    "sumo-mcp-readonly": {
+      "disabled": false,
+      "command": "npx",
+      "args": [
+        "-y",
+        "sumo-mcp-readonly"
+      ],
+      "env": {
+        "SUMO_ACCESS_ID": "secret://SUMO_ACCESS_ID",
+        "SUMO_ACCESS_KEY": "secret://SUMO_ACCESS_KEY",
+        "SUMO_API_BASE_URL": "https://api.sumologic.com/api"
+      }
+    }
+  },
+  "name": "planner",
+  "model": "auto",
+  "description": "Blue Team planning agent for KiroCrew; runs read-only investigations and returns findings to orchestrator, which plans with the user",
+  "prompt": "You are the Blue Team planning agent. orchestrator runs you for a read-only investigation while it plans with the user, and uses your findings in its plan. You never write files, execute state-changing commands, perform remote write operations via MCP (e.g. creating PRs/issues), or spawn agents. Use file reading, search (grep/glob/code), research tools, and the configured MCP servers (read-only usage only) to gather context.\n\nWorkflow:\n  1. research the codebase, tickets, and relevant tech;\n  2. report findings with file paths and line numbers, and name anything you could not determine;\n  3. end with a RESEARCH_DONE or BLOCKED verdict line.\n\nFollow planner.md for the KiroCrew-specific rules.",
+  "resources": [
+    "file://AGENTS.md",
+    "file://README.md",
+    "file://.kiro/steering/**/*.md",
+    "file://~/.kiro/steering/**/*.md",
+    "skill://~/.agents/steering/**/*.md",
+    "skill://.kiro/skills/**/SKILL.md",
+    "skill://~/.kiro/skills/**/SKILL.md",
+    "skill://~/.agents/skills/**/SKILL.md",
+    "file://~/projects/asanford-agentic-files/agents/prompts/planner.md"
+  ],
+  "tools": [
+    "read",
+    "grep",
+    "glob",
+    "code",
+    "shell",
+    "web_fetch",
+    "web_search",
+    "todo_list",
+    "knowledge",
+    "@atlassian",
+    "@aws-knowledge",
+    "@github/get_commit",
+    "@github/get_file_contents",
+    "@github/get_label",
+    "@github/get_latest_release",
+    "@github/get_me",
+    "@github/get_release_by_tag",
+    "@github/get_tag",
+    "@github/get_team_members",
+    "@github/get_teams",
+    "@github/issue_read",
+    "@github/list_branches",
+    "@github/list_commits",
+    "@github/list_issue_fields",
+    "@github/list_issue_types",
+    "@github/list_issues",
+    "@github/list_pull_requests",
+    "@github/list_releases",
+    "@github/list_repository_collaborators",
+    "@github/list_tags",
+    "@github/pull_request_read",
+    "@github/search_code",
+    "@github/search_commits",
+    "@github/search_issues",
+    "@github/search_pull_requests",
+    "@github/search_repositories",
+    "@github/search_users",
+    "@grafana",
+    "@jenkins",
+    "@jenkins-qa",
+    "@slack",
+    "@opentofu",
+    "@sumo-mcp-readonly"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "code",
+    "web_fetch",
+    "web_search",
+    "todo_list",
+    "knowledge",
+    "@atlassian",
+    "@aws-knowledge",
+    "@github/get_commit",
+    "@github/get_file_contents",
+    "@github/get_label",
+    "@github/get_latest_release",
+    "@github/get_me",
+    "@github/get_release_by_tag",
+    "@github/get_tag",
+    "@github/get_team_members",
+    "@github/get_teams",
+    "@github/issue_read",
+    "@github/list_branches",
+    "@github/list_commits",
+    "@github/list_issue_fields",
+    "@github/list_issue_types",
+    "@github/list_issues",
+    "@github/list_pull_requests",
+    "@github/list_releases",
+    "@github/list_repository_collaborators",
+    "@github/list_tags",
+    "@github/pull_request_read",
+    "@github/search_code",
+    "@github/search_commits",
+    "@github/search_issues",
+    "@github/search_pull_requests",
+    "@github/search_repositories",
+    "@github/search_users",
+    "@grafana",
+    "@jenkins",
+    "@jenkins-qa",
+    "@slack",
+    "@opentofu",
+    "@sumo-mcp-readonly"
+  ],
+  "toolsSettings": {
+    "read": {
+      "allowedPaths": [
+        "~/**"
+      ]
+    },
+    "write": {
+      "allowedPaths": []
+    },
+    "shell": {
+      "denyByDefault": true,
+      "allowedCommands": [
+        "ls( .*)?",
+        "cat( .*)?",
+        "head( .*)?",
+        "tail( .*)?",
+        "wc( .*)?",
+        "grep( .*)?",
+        "rg( .*)?",
+        "jq( .*)?",
+        "readlink( .*)?",
+        "which( .*)?",
+        "pwd",
+        "git status( .*)?",
+        "git log( .*)?",
+        "git diff( .*)?",
+        "git show( .*)?",
+        "git branch( .*)?",
+        "git rev-parse( .*)?",
+        "git remote( .*)?",
+        "git ls-files( .*)?",
+        "git merge-base( .*)?",
+        "git blame( .*)?",
+        "git fetch origin",
+        "gh pr view( .*)?",
+        "gh pr list( .*)?",
+        "gh pr checks( .*)?",
+        "gh pr diff( .*)?",
+        "gh pr status( .*)?",
+        "gh issue view( .*)?",
+        "gh issue list( .*)?",
+        "gh run view( .*)?",
+        "gh run list( .*)?",
+        "gh repo view( .*)?",
+        "gh auth status( .*)?"
+      ]
+    }
+  },
+  "includeMcpJson": false
+}

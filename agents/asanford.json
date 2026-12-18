@@ -1,0 +1,269 @@
+{
+  "name": "asanford",
+  "model": "auto",
+  "description": "Andrew's day-to-day Kiro CLI agent: the permissions and MCP servers from his Kiro UI setup, prod AWS asks first",
+  "prompt": "Immediately on startup do the following:\n  - Examine the current directory, and invoke skills",
+  "mcpServers": {
+    "atlassian": {
+      "disabled": false,
+      "command": "npx",
+      "timeout": 120000,
+      "args": [
+        "-y",
+        "mcp-remote@0.18.3",
+        "https://mcp.atlassian.com/v2/mcp",
+        "--transport",
+        "http-only",
+        "--static-oauth-client-metadata",
+        "{\"scope\":\"read:me read:account offline_access email read:jira:agent-interface write:jira:agent-interface search:jira:agent-interface delete:jira:agent-interface manage:jira:agent-interface read:confluence:agent-interface write:confluence:agent-interface search:confluence:agent-interface read:jsm:agent-interface write:jsm:agent-interface read:goals:agent-interface write:goals:agent-interface read:projects:agent-interface write:projects:agent-interface read:loom:agent-interface write:loom:agent-interface read:teams:agent-interface write:teams:agent-interface read:artifacts:agent-interface write:artifacts:agent-interface read:capacity-planning:agent-interface write:capacity-planning:agent-interface read:assets:agent-interface write:assets:agent-interface\"}"
+      ]
+    },
+    "github": {
+      "disabled": false,
+      "command": "sh",
+      "timeout": 120000,
+      "args": [
+        "-c",
+        "exec npx -y mcp-remote https://api.githubcopilot.com/mcp/ --transport http-only --header \"Authorization: Bearer $GH_MCP_TOKEN\" --header \"X-MCP-Toolsets: default,actions,code_security,dependabot,secret_protection\" --header \"X-MCP-Features: mcp_apps_disable_form_deferral\""
+      ],
+      "env": {
+        "GH_MCP_TOKEN": "secret://KIRO_GH_TOKEN"
+      }
+    },
+    "jenkins": {
+      "disabled": false,
+      "command": "sh",
+      "timeout": 120000,
+      "transport": "stdio",
+      "args": [
+        "-c",
+        ". \"$HOME/.zshenv\" >/dev/null 2>&1; JENKINS_URL=\"${JENKINS_URL}\" JENKINS_USERNAME=\"${JENKINS_USERNAME}\" JENKINS_PASSWORD=\"${JENKINS_PASSWORD}\" exec uvx mcp-jenkins --read-only"
+      ]
+    },
+    "jenkins-qa": {
+      "disabled": false,
+      "command": "sh",
+      "timeout": 120000,
+      "transport": "stdio",
+      "args": [
+        "-c",
+        ". \"$HOME/.zshenv\" >/dev/null 2>&1; JENKINS_URL=\"${JENKINS_QA_URL}\" JENKINS_USERNAME=\"${JENKINS_QA_USERNAME}\" JENKINS_PASSWORD=\"${JENKINS_QA_PASSWORD}\" exec uvx mcp-jenkins --read-only"
+      ]
+    },
+    "sumo-mcp-readonly": {
+      "disabled": false,
+      "command": "npx",
+      "args": [
+        "-y",
+        "sumo-mcp-readonly"
+      ],
+      "env": {
+        "SUMO_ACCESS_ID": "secret://SUMO_ACCESS_ID",
+        "SUMO_ACCESS_KEY": "secret://SUMO_ACCESS_KEY",
+        "SUMO_API_BASE_URL": "https://api.sumologic.com/api"
+      }
+    },
+    "aws-knowledge": {
+      "disabled": false,
+      "url": "https://knowledge-mcp.global.api.aws"
+    },
+    "aws-pmp-nonprod": {
+      "disabled": false,
+      "command": "uvx",
+      "timeout": 100000,
+      "transport": "stdio",
+      "args": [
+        "mcp-proxy-for-aws@latest",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--profile",
+        "ah-nonprod-pmp@hd-pmp-developer",
+        "--metadata",
+        "AWS_REGION=us-east-1",
+        "--read-only"
+      ],
+      "env": {
+        "AWS_CONFIG_FILE": "/Users/asanford/.aws/config-i2"
+      }
+    },
+    "aws-pmp-prod": {
+      "disabled": false,
+      "command": "uvx",
+      "timeout": 100000,
+      "transport": "stdio",
+      "args": [
+        "mcp-proxy-for-aws@latest",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--profile",
+        "ah-prod-pmp@hp-pmp-developer",
+        "--metadata",
+        "AWS_REGION=us-east-1",
+        "--read-only"
+      ],
+      "env": {
+        "AWS_CONFIG_FILE": "/Users/asanford/.aws/config-i2"
+      }
+    },
+    "slack": {
+      "disabled": false,
+      "command": "npx",
+      "timeout": 120000,
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.slack.com/mcp",
+        "3334",
+        "--host",
+        "127.0.0.1",
+        "--static-oauth-client-info",
+        "@/Users/asanford/.kiro/secrets/slack-oauth-client.json",
+        "--static-oauth-client-metadata",
+        "{\"scope\":\"search:read.public search:read.private search:read.mpim search:read.im search:read.files search:read.users files:read emoji:read channels:history groups:history mpim:history im:history channels:read groups:read mpim:read canvases:read users:read users:read.email\"}"
+      ],
+      "disabledTools": [
+        "slack_search_public"
+      ]
+    },
+    "impostor-db": {
+      "disabled": false,
+      "command": "node",
+      "timeout": 120000,
+      "args": [
+        "/Users/asanford/projects/impostor-mcp/dist/index.js"
+      ]
+    }
+  },
+  "resources": [
+    "file://AGENTS.md",
+    "file://README.md",
+    "file://.kiro/steering/**/*.md",
+    "file://~/.kiro/steering/**/*.md",
+    "skill://~/.agents/steering/**/*.md",
+    "skill://.kiro/skills/**/SKILL.md",
+    "skill://~/.kiro/skills/**/SKILL.md",
+    "skill://~/.agents/skills/**/SKILL.md"
+  ],
+  "tools": [
+    "*"
+  ],
+  "allowedTools": [
+    "*",
+    "@*"
+  ],
+  "toolsSettings": {
+    "read": {
+      "allowedPaths": [
+        "~/**",
+        "/tmp/**",
+        "/private/tmp/**"
+      ]
+    },
+    "write": {
+      "allowedPaths": [
+        "~/projects/**",
+        "/tmp/**",
+        "/private/tmp/**"
+      ]
+    }
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "~/**",
+          "/tmp/**",
+          "/private/tmp/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "~/projects/**",
+          "/tmp/**",
+          "/private/tmp/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*cloudformation execute-change-set*",
+          "*cloudformation delete-stack*",
+          "*cloudformation update-stack*"
+        ],
+        "effect": "ask"
+      },
+      {
+        "capability": "web_fetch",
+        "effect": "allow"
+      },
+      {
+        "capability": "web_search",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "atlassian/getAccessibleAtlassianResources",
+          "atlassian/getJiraIssue",
+          "atlassian/search",
+          "atlassian/fetch",
+          "atlassian/getConfluencePage",
+          "atlassian/searchJiraIssuesUsingJql",
+          "atlassian/searchConfluenceUsingCql",
+          "atlassian/getVisibleJiraProjects",
+          "atlassian/getConfluencePageDescendants",
+          "atlassian/lookupJiraAccountId",
+          "atlassian/createJiraIssue",
+          "atlassian/createIssueLink",
+          "github/list_pull_requests",
+          "github/search_repositories",
+          "github/get_pull_request_comments",
+          "github/get_pull_request",
+          "github/get_pull_request_reviews",
+          "github/search_code",
+          "github/get_file_contents",
+          "github/search_issues",
+          "github/get_pull_request_files",
+          "github/get_issue",
+          "github/get_pull_request_status",
+          "github/list_commits",
+          "jenkins/query_items",
+          "jenkins/get_all_items",
+          "jenkins/get_all_views",
+          "jenkins/get_build",
+          "jenkins/get_build_parameters",
+          "jenkins/get_build_console_output",
+          "aws-knowledge/*",
+          "aws-pmp-nonprod/*",
+          "impostor-db/current_connection",
+          "impostor-db/query",
+          "impostor-db/connect",
+          "impostor-db/list_profiles",
+          "slack/slack_read_file"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "aws-pmp-prod/*"
+        ],
+        "effect": "ask"
+      }
+    ]
+  },
+  "includeMcpJson": false
+}

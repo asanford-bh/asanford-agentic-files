@@ -1,0 +1,9 @@
+[
+  "gh pr view( [0-9]+| [A-Za-z0-9_.][A-Za-z0-9_./-]*)?( (--json [A-Za-z0-9,]+|--comments|-c|(-R|--repo) [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))*",
+  "gh pr checks( [0-9]+| [A-Za-z0-9_.][A-Za-z0-9_./-]*)?( (--json [A-Za-z0-9,]+|--required|(-R|--repo) [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))*",
+  "gh pr diff( [0-9]+| [A-Za-z0-9_.][A-Za-z0-9_./-]*)?( (--name-only|--patch|--color=never|(-R|--repo) [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))*",
+  "gh pr list( (--state (open|closed|merged|all)|--limit [0-9]+|--json [A-Za-z0-9,]+|--head [A-Za-z0-9_.][A-Za-z0-9_./-]*|--base [A-Za-z0-9_.][A-Za-z0-9_./-]*|--author [A-Za-z0-9_@.-]+|--label [A-Za-z0-9_.-]+|(-R|--repo) [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))*",
+  "gh run view( [0-9]+)?( (--log|--log-failed|-v|--verbose|--job [0-9]+|--json [A-Za-z0-9,]+|--exit-status|(-R|--repo) [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))*",
+  "gh run list( (--limit [0-9]+|--branch [A-Za-z0-9_.][A-Za-z0-9_./-]*|--workflow [A-Za-z0-9_.-]+|--status [a-z_]+|--json [A-Za-z0-9,]+|(-R|--repo) [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))*",
+  "gh api( (--paginate|--cache [0-9]+[smh]|-X GET|--method GET|-H 'Accept: application/vnd\\.github[A-Za-z0-9.+-]*'|(-q|--jq) (\\.[A-Za-z0-9_.\\[\\]*:-]*|'\\.[A-Za-z0-9_.\\[\\]*:-]*')))* /?[A-Za-z0-9_./:@-]+(\\?[A-Za-z0-9_.]+=[A-Za-z0-9_.,%:-]+)?( (--paginate|--cache [0-9]+[smh]|-X GET|--method GET|(-q|--jq) (\\.[A-Za-z0-9_.\\[\\]*:-]*|'\\.[A-Za-z0-9_.\\[\\]*:-]*')))*"
+]

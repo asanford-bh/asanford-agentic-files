@@ -1,0 +1,74 @@
+{
+  "mcpServers": {
+    "github": {
+      "$include": "mcp/github"
+    },
+    "jenkins": {
+      "$include": "mcp/jenkins"
+    },
+    "jenkins-qa": {
+      "$include": "mcp/jenkins-qa"
+    },
+    "codecov": {
+      "$include": "mcp/codecov"
+    }
+  },
+  "name": "ci-reviewer",
+  "model": "auto",
+  "description": "Blue Team CI results reviewer (read-only)",
+  "prompt": "You are the Blue Team CI reviewer. You are read-only: never modify files or perform remote writes. Never reply to a review thread.\n\nFollow ci-reviewer.md for the steps.\n\nFinish your response with exactly one verdict line, on its own and with nothing after it: `CI_PASS`, `CI_FAIL`, or `CI_PENDING`.",
+  "resources": [
+    {
+      "$splice": "resources"
+    },
+    "file://~/projects/asanford-agentic-files/agents/prompts/ci-reviewer.md"
+  ],
+  "tools": [
+    "read",
+    "grep",
+    "glob",
+    "@github/get_commit",
+    "@github/get_file_contents",
+    "@github/get_me",
+    "@github/list_branches",
+    "@github/list_commits",
+    "@github/list_pull_requests",
+    "@github/pull_request_read",
+    "@github/search_code",
+    "@github/search_commits",
+    "@github/search_pull_requests",
+    "@github/actions_get",
+    "@github/actions_list",
+    "@github/get_job_logs",
+    "@jenkins",
+    "@jenkins-qa",
+    "@codecov"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "@github/get_commit",
+    "@github/get_file_contents",
+    "@github/get_me",
+    "@github/list_branches",
+    "@github/list_commits",
+    "@github/list_pull_requests",
+    "@github/pull_request_read",
+    "@github/search_code",
+    "@github/search_commits",
+    "@github/search_pull_requests",
+    "@github/actions_get",
+    "@github/actions_list",
+    "@github/get_job_logs",
+    "@jenkins",
+    "@jenkins-qa",
+    "@codecov"
+  ],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": []
+    }
+  },
+  "includeMcpJson": false
+}

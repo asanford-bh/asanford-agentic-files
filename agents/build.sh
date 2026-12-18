@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Build agents/*.json from the sources in agents/src/.
 #
-#   agents/build.sh          write agents/<name>.json for every agents/src/<name>.json
-#   agents/build.sh --check  build into a temp dir and fail with a diff if agents/*.json differ
+#   agents/build.sh               write agents/<name>.json for every agents/src/<name>.json, then install
+#   agents/build.sh --no-install  build only
+#   agents/build.sh --check       build into a temp dir and fail with a diff if agents/*.json differ
+#
+# Install copies agents/*.json into ~/.kiro/agents, steering/*.md into ~/.kiro/steering, and
+# crons/*.py and crons/*.json into ~/.kiro/crew/crons. They are copies because KiroCrew refuses a symlinked agent
+# spec and `kiro-cli chat --v3` skips symlinked steering files (kirodotdev/Kiro#9787). Prompts are
+# not copied: agents load them from this repo through file:// resources.
 #
 # A source file is a normal agent spec that may contain two markers:
 #   {"$include": "<fragment>"}  is replaced by the JSON in agents/src/fragments/<fragment>.json
@@ -21,9 +27,11 @@ usage() {
 }
 
 check=0
+install=1
 case "${1:-}" in
   "") ;;
-  --check) check=1 ;;
+  --check) check=1; install=0 ;;
+  --no-install) install=0 ;;
   *) usage ;;
 esac
 [ "$#" -le 1 ] || usage
@@ -135,4 +143,66 @@ done
 if [ "$check" -eq 1 ] && [ "$status" -ne 0 ]; then
   echo "run agents/build.sh and commit the sources and agents/*.json together" >&2
 fi
-exit "$status"
+[ "$status" -eq 0 ] || exit "$status"
+[ "$install" -eq 1 ] || exit 0
+
+REPO_DIR="$(cd "$AGENTS_DIR/.." && pwd -P)"
+MANIFEST_NAME=".asanford-agentic-files.manifest"
+
+# backup_path <path>: print a backup path that does not exist yet.
+backup_path() {
+  local backup="$1.bak"
+  if [ -e "$backup" ] || [ -L "$backup" ]; then
+    backup="$1.bak.$(date +%Y%m%d%H%M%S)"
+  fi
+  echo "$backup"
+}
+
+# install_dir <source dir> <glob suffixes, space separated> <target dir>: copy each file, back up a changed target,
+# and remove copies installed earlier whose source is gone (tracked in a manifest per target dir).
+install_dir() {
+  local source_dir="$1" suffix="$2" target_dir="$3"
+  local src name dest old_name manifest
+  local -a files names=()
+  local suffix_item
+  mkdir -p "$target_dir"
+  manifest="$target_dir/$MANIFEST_NAME"
+  for suffix_item in $suffix; do
+    files+=("$source_dir"/*"$suffix_item")
+  done
+  for src in "${files[@]}"; do
+    name="$(basename "$src")"
+    dest="$target_dir/$name"
+    names+=("$name")
+    if [ -L "$dest" ]; then
+      rm "$dest"
+      cp "$src" "$dest"
+      echo "installed: $dest (replaced link)"
+    elif [ -e "$dest" ]; then
+      if ! cmp -s "$src" "$dest"; then
+        mv "$dest" "$(backup_path "$dest")"
+        cp "$src" "$dest"
+        echo "installed: $dest (old copy backed up)"
+      fi
+    else
+      cp "$src" "$dest"
+      echo "installed: $dest"
+    fi
+  done
+  if [ -f "$manifest" ]; then
+    while IFS= read -r old_name; do
+      [ -n "$old_name" ] || continue
+      case " ${names[*]} " in *" $old_name "*) continue ;; esac
+      if [ -f "$target_dir/$old_name" ] && [ ! -L "$target_dir/$old_name" ]; then
+        rm "$target_dir/$old_name"
+        echo "removed stale copy: $target_dir/$old_name"
+      fi
+    done <"$manifest"
+  fi
+  printf '%s\n' "${names[@]}" >"$manifest"
+}
+
+install_dir "$AGENTS_DIR" .json "${KIRO_AGENTS_DIR:-$HOME/.kiro/agents}"
+install_dir "$REPO_DIR/steering" .md "${KIRO_STEERING_DIR:-$HOME/.kiro/steering}"
+install_dir "$REPO_DIR/crons" ".py .json" "${KIROCREW_CRONS_DIR:-$HOME/.kiro/crew/crons}"
+echo "installed. Start a new chat to pick up agent changes."

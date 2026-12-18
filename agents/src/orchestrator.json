@@ -1,0 +1,136 @@
+{
+  "mcpServers": {
+    "atlassian": {
+      "$include": "mcp/atlassian"
+    },
+    "aws-pmp-nonprod": {
+      "$include": "mcp/aws-pmp-nonprod"
+    },
+    "aws-pmp-prod": {
+      "$include": "mcp/aws-pmp-prod"
+    },
+    "aws-knowledge": {
+      "$include": "mcp/aws-knowledge"
+    },
+    "github": {
+      "$include": "mcp/github"
+    },
+    "grafana": {
+      "$include": "mcp/grafana"
+    },
+    "jenkins": {
+      "$include": "mcp/jenkins"
+    },
+    "jenkins-qa": {
+      "$include": "mcp/jenkins-qa"
+    },
+    "slack": {
+      "$include": "mcp/slack"
+    },
+    "opentofu": {
+      "$include": "mcp/opentofu"
+    },
+    "sumo-mcp-readonly": {
+      "$include": "mcp/sumo-mcp-readonly"
+    }
+  },
+  "name": "orchestrator",
+  "model": "auto",
+  "description": "Blue Team primary KiroCrew agent; the only agent that delegates, running the pipeline in pipeline.md with spawn_run",
+  "prompt": "Immediately on startup do the following:\n  - Examine the current directory, and invoke skills",
+  "resources": [
+    {
+      "$splice": "resources"
+    },
+    "file://~/projects/asanford-agentic-files/agents/prompts/orchestrator.md",
+    "file://~/projects/asanford-agentic-files/agents/prompts/pipeline.md"
+  ],
+  "tools": [
+    "*"
+  ],
+  "allowedTools": [
+    "*",
+    "@*"
+  ],
+  "toolsSettings": {
+    "read": {
+      "allowedPaths": [
+        "~/**"
+      ]
+    },
+    "write": {
+      "allowedPaths": [
+        "~/**"
+      ]
+    },
+    "crew": {
+      "availableAgents": [
+        "planner",
+        "implementor",
+        "reviewer",
+        "security",
+        "test",
+        "publisher",
+        "ci-reviewer",
+        "flaky-triage",
+        "renovate-triage",
+        "release-review",
+        "support-triage",
+        "support-investigator",
+        "triage-verifier",
+        "priority",
+        "sre-investigator"
+      ],
+      "trustedAgents": [
+        "planner",
+        "implementor",
+        "reviewer",
+        "security",
+        "test",
+        "publisher",
+        "ci-reviewer",
+        "flaky-triage",
+        "renovate-triage",
+        "release-review",
+        "support-triage",
+        "support-investigator",
+        "triage-verifier",
+        "priority",
+        "sre-investigator"
+      ]
+    }
+  },
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "~/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "~/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "github/actions_run_trigger",
+          "github/update_code_scanning_alert",
+          "github/update_dependabot_alert",
+          "github/update_secret_scanning_alert"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "all",
+        "effect": "allow"
+      }
+    ]
+  }
+}

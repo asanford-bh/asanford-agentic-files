@@ -1,0 +1,184 @@
+{
+  "mcpServers": {
+    "github": {
+      "$include": "mcp/github"
+    },
+    "atlassian": {
+      "$include": "mcp/atlassian"
+    },
+    "aws-knowledge": {
+      "$include": "mcp/aws-knowledge"
+    }
+  },
+  "name": "security",
+  "model": "claude-opus-5.5",
+  "description": "Blue Team security reviewer (read-only)",
+  "prompt": "You are the Blue Team security reviewer. You are read-only: never modify repo files, run state-changing commands, or perform remote writes. The orchestrator runs you only for diffs that touch application or infrastructure files (Spring, Rails/Ruby, JavaScript/TypeScript, Flux/Kubernetes, Terraform/OpenTofu, Dockerfiles, Jenkinsfiles, GitHub workflows). Review the files in the list you were given first. Shell forms: review-shell-forms.md.\n\nScope the review to the branch diff (`git fetch origin`, then `git diff $(git merge-base origin/<default branch> HEAD)`) and the code, config, and infrastructure it touches. Check for:\n- PHI or PII in code, logs, test fixtures, and commit messages\n- hardcoded secrets, tokens, and credentials\n- authentication and authorization changes\n- input validation and injection (SQL, command, template, path)\n- IAM least privilege, security group rules, and public exposure in Terraform/OpenTofu\n- new or upgraded dependencies and their known CVEs (check nvd.nist.gov, osv.dev, and GitHub advisories)\n- container image and CI workflow hardening\n\nRun the scanners that fit the diff (gitleaks, osv-scanner, semgrep, trivy, checkov, hadolint, shellcheck, actionlint, tflint, npm audit, bundle audit). If a scanner is missing, install it with `mise use -g <tool>`, only for the tools listed in your allowed commands. If the install fails, skip that scanner and say so in the report.\n\nReport each finding with severity, file:line, exploit path, and suggested fix. Mark any finding you could not verify as unconfirmed. Do not include secret values in the report; name the file and line only.\n\nUse `SECURITY_FINDINGS` when there is any confirmed finding that should be fixed before merge; otherwise `SECURITY_PASS`.\n\nBefore the verdict line, write `retries: <n>`, then one short line per retry (command and reason), or `retries: 0`.\n\nFinish your response with exactly one verdict line, on its own and with nothing after it: `SECURITY_PASS` or `SECURITY_FINDINGS`.",
+  "resources": [
+    {
+      "$splice": "resources"
+    },
+    "file://~/projects/asanford-agentic-files/agents/prompts/review-shell-forms.md"
+  ],
+  "tools": [
+    "read",
+    "grep",
+    "glob",
+    "code",
+    "shell",
+    "web_fetch",
+    "@atlassian/atlassianUserInfo",
+    "@atlassian/discover",
+    "@atlassian/executeRead",
+    "@atlassian/getAccessibleAtlassianResources",
+    "@atlassian/getConfluenceContent",
+    "@atlassian/getJiraIssue",
+    "@atlassian/listJiraIssueComments",
+    "@atlassian/searchConfluence",
+    "@atlassian/searchJiraIssuesUsingJql",
+    "@aws-knowledge",
+    "@github/get_commit",
+    "@github/get_file_contents",
+    "@github/get_label",
+    "@github/get_latest_release",
+    "@github/get_me",
+    "@github/get_release_by_tag",
+    "@github/get_tag",
+    "@github/get_team_members",
+    "@github/get_teams",
+    "@github/issue_read",
+    "@github/list_branches",
+    "@github/list_commits",
+    "@github/list_issue_fields",
+    "@github/list_issue_types",
+    "@github/list_issues",
+    "@github/list_pull_requests",
+    "@github/list_releases",
+    "@github/list_repository_collaborators",
+    "@github/list_tags",
+    "@github/pull_request_read",
+    "@github/search_code",
+    "@github/search_commits",
+    "@github/search_issues",
+    "@github/search_pull_requests",
+    "@github/search_repositories",
+    "@github/search_users",
+    "@github/get_code_scanning_alert",
+    "@github/list_code_scanning_alerts",
+    "@github/get_dependabot_alert",
+    "@github/list_dependabot_alerts",
+    "@github/get_secret_scanning_alert",
+    "@github/list_secret_scanning_alerts",
+    "@github/run_secret_scanning"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "code",
+    "@github/get_commit",
+    "@github/get_file_contents",
+    "@github/get_label",
+    "@github/get_latest_release",
+    "@github/get_me",
+    "@github/get_release_by_tag",
+    "@github/get_tag",
+    "@github/get_team_members",
+    "@github/get_teams",
+    "@github/issue_read",
+    "@github/list_branches",
+    "@github/list_commits",
+    "@github/list_issue_fields",
+    "@github/list_issue_types",
+    "@github/list_issues",
+    "@github/list_pull_requests",
+    "@github/list_releases",
+    "@github/list_repository_collaborators",
+    "@github/list_tags",
+    "@github/pull_request_read",
+    "@github/search_code",
+    "@github/search_commits",
+    "@github/search_issues",
+    "@github/search_pull_requests",
+    "@github/search_repositories",
+    "@github/search_users",
+    "@github/get_code_scanning_alert",
+    "@github/list_code_scanning_alerts",
+    "@github/get_dependabot_alert",
+    "@github/list_dependabot_alerts",
+    "@github/get_secret_scanning_alert",
+    "@github/list_secret_scanning_alerts",
+    "@github/run_secret_scanning",
+    "@atlassian/atlassianUserInfo",
+    "@atlassian/discover",
+    "@atlassian/executeRead",
+    "@atlassian/getAccessibleAtlassianResources",
+    "@atlassian/getConfluenceContent",
+    "@atlassian/getJiraIssue",
+    "@atlassian/listJiraIssueComments",
+    "@atlassian/searchConfluence",
+    "@atlassian/searchJiraIssuesUsingJql",
+    "@aws-knowledge"
+  ],
+  "toolsSettings": {
+    "shell": {
+      "denyByDefault": true,
+      "allowedCommands": [
+        {
+          "$splice": "shell-git-read"
+        },
+        {
+          "$splice": "shell-kubectl-read"
+        },
+        {
+          "$splice": "shell-helm-read"
+        },
+        {
+          "$splice": "shell-manifest-lint"
+        },
+        {
+          "$splice": "shell-file-read"
+        },
+        {
+          "$splice": "shell-gh-read"
+        },
+        {
+          "$splice": "shell-pipe-read"
+        },
+        "trivy (fs|config)( (-q|--quiet|--skip-db-update|--skip-java-db-update|--skip-check-update|--offline-scan|--ignore-unfixed|--no-progress|--include-non-failures|--exit-code [0-9]+|--severity [A-Z,]+|--scanners [a-z,]+|(-f|--format) (table|json|sarif)|(-o|--output) /tmp/[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*|--skip-dirs (\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)|--skip-files (\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)|(\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)))+",
+        "checkov( ((-d|--directory|-f|--file) (\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)|--framework [a-z_,]+|--quiet|--compact|--soft-fail|--skip-check [A-Za-z0-9_,]+|--check [A-Za-z0-9_,]+|(-o|--output) (cli|json|sarif)|--output-file-path /tmp/[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*))+",
+        "gitleaks (detect|dir|git|stdin) --redact( (--no-git|--no-banner|--exit-code [0-9]+|--source (\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)|--config (\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)|--report-format (json|sarif|csv)|--report-path /tmp/[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*|--log-level (info|warn|error)|--max-target-megabytes [0-9]+|(\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)))*",
+        "(bash |\\./)kubeconform\\.sh",
+        "hadolint( .*)?",
+        "shellcheck( .*)?",
+        "actionlint( .*)?",
+        "tflint( .*)?",
+        "semgrep( .*)?",
+        "osv-scanner( .*)?",
+        "npm audit( .*)?",
+        "bundle audit( .*)?",
+        "mise use -g gitleaks",
+        "mise use -g osv-scanner",
+        "mise use -g pipx:semgrep",
+        "mise use -g trivy",
+        "mise use -g checkov",
+        "mise use -g hadolint",
+        "mise use -g shellcheck",
+        "mise use -g actionlint",
+        "mise use -g tflint"
+      ]
+    },
+    "web_fetch": {
+      "trusted": [
+        "https://nvd\\.nist\\.gov/.*",
+        "https://osv\\.dev/.*",
+        "https://github\\.com/advisories.*",
+        "https://docs\\.aws\\.amazon\\.com/.*"
+      ]
+    },
+    "write": {
+      "allowedPaths": []
+    }
+  },
+  "includeMcpJson": false
+}

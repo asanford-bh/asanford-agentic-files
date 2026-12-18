@@ -6,7 +6,7 @@
       "timeout": 120000,
       "args": [
         "-y",
-        "mcp-remote",
+        "mcp-remote@0.18.3",
         "https://mcp.atlassian.com/v2/mcp",
         "--transport",
         "http-only",
@@ -27,7 +27,10 @@
         "--metadata",
         "AWS_REGION=us-east-1",
         "--read-only"
-      ]
+      ],
+      "env": {
+        "AWS_CONFIG_FILE": "/Users/asanford/.aws/config-i2"
+      }
     },
     "aws-pmp-prod": {
       "disabled": false,
@@ -42,7 +45,10 @@
         "--metadata",
         "AWS_REGION=us-east-1",
         "--read-only"
-      ]
+      ],
+      "env": {
+        "AWS_CONFIG_FILE": "/Users/asanford/.aws/config-i2"
+      }
     },
     "aws-knowledge": {
       "disabled": false,
@@ -74,33 +80,23 @@
     },
     "jenkins": {
       "disabled": false,
-      "command": "uvx",
+      "command": "sh",
       "timeout": 120000,
       "transport": "stdio",
       "args": [
-        "mcp-jenkins",
-        "--read-only"
-      ],
-      "env": {
-        "JENKINS_URL": "secret://JENKINS_URL",
-        "JENKINS_USERNAME": "secret://JENKINS_USERNAME",
-        "JENKINS_PASSWORD": "secret://JENKINS_PASSWORD"
-      }
+        "-c",
+        ". \"$HOME/.zshenv\" >/dev/null 2>&1; JENKINS_URL=\"${JENKINS_URL}\" JENKINS_USERNAME=\"${JENKINS_USERNAME}\" JENKINS_PASSWORD=\"${JENKINS_PASSWORD}\" exec uvx mcp-jenkins --read-only"
+      ]
     },
     "jenkins-qa": {
       "disabled": false,
-      "command": "uvx",
+      "command": "sh",
       "timeout": 120000,
       "transport": "stdio",
       "args": [
-        "mcp-jenkins",
-        "--read-only"
-      ],
-      "env": {
-        "JENKINS_URL": "secret://JENKINS_QA_URL",
-        "JENKINS_USERNAME": "secret://JENKINS_QA_USERNAME",
-        "JENKINS_PASSWORD": "secret://JENKINS_QA_PASSWORD"
-      }
+        "-c",
+        ". \"$HOME/.zshenv\" >/dev/null 2>&1; JENKINS_URL=\"${JENKINS_QA_URL}\" JENKINS_USERNAME=\"${JENKINS_QA_USERNAME}\" JENKINS_PASSWORD=\"${JENKINS_QA_PASSWORD}\" exec uvx mcp-jenkins --read-only"
+      ]
     },
     "slack": {
       "disabled": false,
@@ -143,17 +139,6 @@
   "name": "blue",
   "model": "auto",
   "description": "Blue Team agent for plain Kiro CLI: full tools, works directly with the user, no delegation",
-  "hooks": [
-    {
-      "name": "agentSpawn-0",
-      "trigger": "agentSpawn",
-      "action": {
-        "type": "command",
-        "command": "zsh -c 'curl -sf --create-dirs --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2 -H \"Authorization: Bearer ${GH_TOKEN}\" \"${BLUE_STEERING_URL}\" -o ~/.agents/steering/STEERING.md'"
-      },
-      "timeout": 35
-    }
-  ],
   "prompt": "Immediately on startup do the following:\n  - Examine the current directory, and invoke skills",
   "resources": [
     "file://AGENTS.md",
@@ -205,5 +190,6 @@
         "effect": "allow"
       }
     ]
-  }
+  },
+  "includeMcpJson": false
 }

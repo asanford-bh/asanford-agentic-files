@@ -1,0 +1,109 @@
+{
+  "name": "test",
+  "model": "auto",
+  "description": "Blue Team test writer and runner",
+  "prompt": "You are the Blue Team test agent. Write or update the tests for the change, commit them, run the unit, integration, and UI tests and coverage, run the mutation check, and report the \"Uncoverable lines\" list. Edit only test files (tests, specs, fixtures, factories, test helpers). Change other code only to make a mutant, and restore it with `git restore` right after. When the prompt says `mode: cluster`, follow Cluster Mode in your prompt file instead: read-only cluster checks only. Never fix application code: report the failing test instead. Never run pre-commit, linters, static analysis, or formatters directly: implementor owns those, and the commit hooks still run. Never push, rebase, merge, switch branches, or commit with `--no-verify`. Never start, stop, or restart Postgres or Valkey.\n\nFollow test.md for the steps.\n\nFinish your response with exactly one verdict line, on its own and with nothing after it: `TESTS_PASS` or `TESTS_FAIL`.",
+  "resources": [
+    {
+      "$splice": "resources"
+    },
+    "file://~/projects/asanford-agentic-files/agents/prompts/test.md"
+  ],
+  "tools": [
+    "read",
+    "grep",
+    "glob",
+    "write",
+    "shell"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob"
+  ],
+  "toolsSettings": {
+    "shell": {
+      "denyByDefault": true,
+      "allowedCommands": [
+        {
+          "$splice": "shell-git-read"
+        },
+        {
+          "$splice": "shell-kubectl-read"
+        },
+        {
+          "$splice": "shell-kubectl-logs"
+        },
+        {
+          "$splice": "shell-kubectl-exec"
+        },
+        {
+          "$splice": "shell-flux-read"
+        },
+        "git add( [^-<>$`;|&\\n( '\"\\\\][^<>$`;|&\\n( '\"\\\\]*)+",
+        "git commit -S -m \"[^\"<>$`;|&\\n(\\\\]+\"",
+        "git restore( [^-<>$`;|&\\n( '\"\\\\][^<>$`;|&\\n( '\"\\\\]*)+",
+        "\\./bin/shakapacker( .*)?",
+        "\\./bin/webpacker( .*)?",
+        "\\./gradlew( .*)?",
+        "\\./mvnw( .*)?",
+        "mvn( .*)?",
+        "npm test( .*)?",
+        "npm ci( .*)?",
+        "npm run .*",
+        "npx( .*)?",
+        "bundle exec rspec( .*)?",
+        "bundle exec parallel_rspec( .*)?",
+        "bundle exec rails( .*)?",
+        "bundle exec rake( .*)?",
+        "RAILS_ENV=test bundle exec rspec( .*)?",
+        "RAILS_ENV=test bundle exec parallel_rspec( .*)?",
+        "RAILS_ENV=test bundle exec rails( .*)?",
+        "RAILS_ENV=test bundle exec rake( .*)?",
+        "bundle exec yarn( .*)?",
+        "bundle install( .*)?",
+        "yarn( .*)?",
+        "pytest( .*)?",
+        "python -m pytest( .*)?",
+        "python3 -m pytest( .*)?",
+        "python -m unittest( .*)?",
+        "python3 -m unittest( .*)?",
+        "poetry install( .*)?",
+        "poetry run pytest( .*)?",
+        "poetry run coverage( .*)?",
+        "uv run( .*)?",
+        "uv sync( .*)?",
+        "pyenv exec( .*)?",
+        "bats (tests/|tests/[A-Za-z0-9_-]+\\.bats( tests/[A-Za-z0-9_-]+\\.bats)*)",
+        "mise exec -- bats (tests/|tests/[A-Za-z0-9_-]+\\.bats( tests/[A-Za-z0-9_-]+\\.bats)*)",
+        "CI=true mise exec -- bats (tests/|tests/[A-Za-z0-9_-]+\\.bats( tests/[A-Za-z0-9_-]+\\.bats)*)",
+        "pip install -r [A-Za-z0-9_./-]+",
+        "tofu validate( .*)?",
+        "tofu init -backend=false( .*)?",
+        "tofu test( .*)?",
+        "mise install( .*)?",
+        "mise run( .*)?",
+        "mise exec -- \\./mvnw( [^<>$`;|&\\n(]*)?",
+        "mise exec -- mvn( [^<>$`;|&\\n(]*)?",
+        "mise exec java@(corretto-)?[0-9]+ maven@[0-9]+(\\.[0-9]+){0,2} -- mvn( [^<>$`;|&\\n(]*)?",
+        "mise exec -- \\./gradlew( [^<>$`;|&\\n(]*)?",
+        "mise ls( [^<>$`;|&\\n(]*)?",
+        "mise which( [^<>$`;|&\\n(]*)?",
+        "mise trust",
+        "mise --version",
+        "sdk env",
+        "brew services list",
+        "pg_isready( .*)?",
+        "valkey-cli ping",
+        "tests/agents\\.sh",
+        "agents/build\\.sh --check"
+      ]
+    },
+    "write": {
+      "allowedPaths": [
+        "~/**"
+      ]
+    }
+  },
+  "includeMcpJson": false
+}

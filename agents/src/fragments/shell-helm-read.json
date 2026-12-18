@@ -1,0 +1,10 @@
+[
+  "helm version( --short)?",
+  "helm template( ((-f|--values) (\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)|--set(-string)? [A-Za-z0-9_.\\[\\]-]+=([A-Za-z0-9_.,:/@-]|\\\\[,.\\\\])*|(-n|--namespace) [A-Za-z0-9_][A-Za-z0-9._-]*|--output-dir /tmp/[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*|--include-crds|--skip-tests|--kube-version v?[0-9][0-9A-Za-z.+-]*|(--show-only|-s) [A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*|--generate-name|(\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)))+",
+  "helm lint( ((-f|--values) (\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)|--set [A-Za-z0-9_.-]+=[A-Za-z0-9_.,:/@-]*|(-n|--namespace) [A-Za-z0-9_][A-Za-z0-9._-]*|--strict|--quiet|--with-subcharts|(\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)))+",
+  "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?helm list( (--kube-context [A-Za-z0-9@._:/-]+|(-n|--namespace) [A-Za-z0-9_][A-Za-z0-9._-]*|-A|--all-namespaces|-a|--all|-q|--short|-o (table|json|yaml)|--max [0-9]+|(-l|--selector) [A-Za-z0-9._/-][A-Za-z0-9._/=,-]*))*",
+  "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?helm status [A-Za-z0-9_][A-Za-z0-9._-]*( (--kube-context [A-Za-z0-9@._:/-]+|(-n|--namespace) [A-Za-z0-9_][A-Za-z0-9._-]*|--revision [0-9]+))*",
+  "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?helm history [A-Za-z0-9_][A-Za-z0-9._-]*( (--kube-context [A-Za-z0-9@._:/-]+|(-n|--namespace) [A-Za-z0-9_][A-Za-z0-9._-]*|-o (table|json|yaml)|--max [0-9]+))*",
+  "(KUBECONFIG=/Users/asanford/\\.kube/config-eks )?flux get (helmreleases?|hr|kustomizations?|ks|sources (git|helm|oci|chart|bucket|all))( [A-Za-z0-9_][A-Za-z0-9._-]*)?( (-n [A-Za-z0-9_][A-Za-z0-9._-]*|--namespace [A-Za-z0-9_][A-Za-z0-9._-]*|-A|--all-namespaces|--context [A-Za-z0-9@._:/-]+))*",
+  "helm show (values|chart|readme) ((\\.|(/tmp/)?[A-Za-z0-9_]([A-Za-z0-9_-]|/\\.?[A-Za-z0-9_-]|\\.+[A-Za-z0-9_-])*)|[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+)( --version v?[0-9][0-9A-Za-z.+-]*)?"
+]

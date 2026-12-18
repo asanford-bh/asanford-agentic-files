@@ -1,11 +1,16 @@
 [
-  "git diff( .*)?",
-  "git log( .*)?",
-  "git show( .*)?",
-  "git status( .*)?",
-  "git branch( .*)?",
-  "git rev-parse( .*)?",
-  "git merge-base( .*)?",
-  "git ls-files( .*)?",
-  "git fetch origin"
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? diff( [^<>$`;|&\\n(]*)?",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? log( [^<>$`;|&\\n(]*)?",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? show( [^<>$`;|&\\n(]*)?",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? status( [^<>$`;|&\\n(]*)?",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? branch( (-a|-r|-v|-vv|--all|--remotes|--verbose|--show-current|--contains [A-Za-z0-9_.:@^~,+*][A-Za-z0-9_.:/@^~=,+*-]*|--merged( [A-Za-z0-9_.:@^~,+*][A-Za-z0-9_.:/@^~=,+*-]*)?|--no-merged( [A-Za-z0-9_.:@^~,+*][A-Za-z0-9_.:/@^~=,+*-]*)?|--points-at [A-Za-z0-9_.:@^~,+*][A-Za-z0-9_.:/@^~=,+*-]*))*( (-l|--list)( ([A-Za-z0-9_.:@^~,+*][A-Za-z0-9_.:/@^~=,+*-]*|'[A-Za-z0-9_.:@^~=,+*/\\[\\] -]+'))*)?",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? rev-parse( [^<>$`;|&\\n(]*)?",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? merge-base( [^<>$`;|&\\n(]*)?",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? ls-files( [^<>$`;|&\\n(]*)?",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? rev-list( [A-Za-z0-9_.:/@^~=,+-]+)*",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? grep( (-[A-NP-Za-z0-9]+|--(or|and|not|only-matching|count|files-with-matches|files-without-match|line-number|ignore-case|fixed-strings|extended-regexp|word-regexp|invert-match|name-only|full-name|heading|break|cached|show-function|recursive|text|no-color|untracked|null|all-match|perl-regexp|context=[0-9]+|max-count=[0-9]+|max-depth=[0-9]+|color=(never|always|auto))|--|[A-Za-z0-9_.:@^~,+*][A-Za-z0-9_.:/@^~=,+*-]*|'[A-Za-z0-9_.:@^~=,+*/\\[\\] -]+'))*",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? fetch origin",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? ls-tree( (-[rdtlz]+|--(name-only|name-status|full-name|full-tree|long|abbrev=[0-9]+)|[A-Za-z0-9_.:@^~,+*][A-Za-z0-9_.:/@^~=,+*-]*))+",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? cat-file (-p|-t|-s|-e) [A-Za-z0-9_.:@^~,+*][A-Za-z0-9_.:/@^~=,+*-]*",
+  "git( -C (\\.|(\\./|/tmp/|/Users/asanford/(projects|workplace)/)?[A-Za-z0-9_][A-Za-z0-9_.@+=-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+=-]*)*))? blame( (-[wlsefM]+|-L ?[0-9,+-]+|--(line-porcelain|porcelain|show-email)|--|[A-Za-z0-9_.:@^~,+*][A-Za-z0-9_.:/@^~=,+*-]*))+"
 ]

@@ -1,0 +1,8 @@
+{
+  "disabled": false,
+  "command": "node",
+  "timeout": 120000,
+  "args": [
+    "/Users/asanford/projects/impostor-mcp/dist/index.js"
+  ]
+}
