@@ -33,7 +33,7 @@ flowchart LR
 | `reviewer` | Check the diff against the request | No |
 | `security` | Security review with scanners | No |
 | `test` | Write and commit tests, run tests and coverage, mutation check, propose uncoverable lines | Test files and test commits only, never pushes |
-| `publisher` | Push, open the PR, Jira post-PR steps (the comment only for a lone PR; for several PRs on one ticket `orchestrator` posts one batch comment), reply on CodeRabbit threads | Pushes only |
+| `publisher` | Push, open the PR, Jira post-PR steps (assign and move, no comment), reply on CodeRabbit threads | Pushes only |
 | `ci-reviewer` | Read GitHub, Jenkins, and Codecov results, list open CodeRabbit threads | No |
 | `flaky-triage` | Weekly flaky test report and ticket drafts, one ticket per application. Started by `orchestrator` on the weekly cron or on request | No |
 | `renovate-triage` | Stale Renovate PR report and ticket drafts, one ticket per root cause. Started by `orchestrator` on request | No |
